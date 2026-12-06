@@ -1,0 +1,60 @@
+import { useState } from 'preact/hooks';
+import { addDays, today } from '../engine/dates';
+import type { AppData, Illness, Readiness, Zone } from '../engine/types';
+import { Check, Choices, NumberField, ZonePicker } from './common';
+
+const ITEMS: { key: 'sleep' | 'fatigue' | 'soreness' | 'stress' | 'pain'; label: string; hint: string }[] = [
+  { key: 'sleep', label: 'Sommeil', hint: '1 excellent · 5 très mauvais' },
+  { key: 'fatigue', label: 'Fatigue', hint: '1 en pleine forme · 5 épuisé' },
+  { key: 'soreness', label: 'Courbatures', hint: '1 aucune · 5 très fortes' },
+  { key: 'stress', label: 'Stress', hint: '1 détendu · 5 très stressé' },
+  { key: 'pain', label: 'Douleur', hint: '1 aucune · 5 forte' },
+];
+
+export function Questionnaire({ data, onDone, onCancel }: { data: AppData; onDone: (r: Readiness) => void; onCancel: () => void }) {
+  const [v, setV] = useState<Partial<Readiness>>({ illness: 'none' });
+  const yesterday = addDays(today(), -1);
+  const askShoulder = data.sessions.some((s) => s.date === yesterday && s.upper);
+  const complete = ITEMS.every((i) => v[i.key] != null) && (!askShoulder || v.shoulderBackToBaseline != null) && (!(v.pain! >= 3) || v.painZone);
+  return (
+    <main>
+      <h1>Comment tu te sens ?</h1>
+      <p class="muted">Juste avant la séance. 5 taps, moins de 20 s.</p>
+      {ITEMS.map((i) => (
+        <div class="card" style={{ padding: '12px' }}>
+          <div class="spread"><b>{i.label}</b><small>{i.hint}</small></div>
+          <Choices values={[1, 2, 3, 4, 5]} value={v[i.key] as number | undefined} onChange={(n) => setV({ ...v, [i.key]: n })} />
+          {i.key === 'pain' && (v.pain ?? 0) >= 3 && (
+            <div><label>Où ?</label><ZonePicker value={v.painZone} onChange={(z: Zone) => setV({ ...v, painZone: z })} /></div>
+          )}
+        </div>
+      ))}
+      {askShoulder && (
+        <div class="card">
+          <b>Tes épaules ce matin, après la séance haut du corps d’hier</b>
+          <div class="choices c2" style={{ marginTop: '8px' }}>
+            <button class={v.shoulderBackToBaseline === true ? 'on' : ''} onClick={() => setV({ ...v, shoulderBackToBaseline: true })}>Comme d’habitude</button>
+            <button class={v.shoulderBackToBaseline === false ? 'on' : ''} onClick={() => setV({ ...v, shoulderBackToBaseline: false })}>Plus douloureuse</button>
+          </div>
+        </div>
+      )}
+      <div class="card" style={{ padding: '12px' }}>
+        <b>Malade ?</b>
+        <div class="choices c3" style={{ marginTop: '8px' }}>
+          {([['none', 'Non'], ['aboveNeck', 'Rhume, nez, gorge'], ['belowNeck', 'Fièvre, poitrine, courbatures']] as [Illness, string][]).map(([k, l]) => (
+            <button class={v.illness === k ? 'on' : ''} style={{ fontSize: '.95rem' }} onClick={() => setV({ ...v, illness: k })}>{l}</button>
+          ))}
+        </div>
+        <Check checked={!!v.noMotivation} onChange={(b) => setV({ ...v, noMotivation: b })}>Aucune envie de m’entraîner aujourd’hui</Check>
+        {data.profile?.restingHR != null && (
+          <NumberField label="FC de repos ce matin (au réveil, couché). Facultatif." value={v.restingHR} onChange={(n) => setV({ ...v, restingHR: n })} />
+        )}
+      </div>
+      <button class="primary big" disabled={!complete} onClick={() => {
+        const d = new Date();
+        onDone({ ...(v as Readiness), date: today(), time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` });
+      }}>Voir ma séance</button>
+      <p><button class="ghost" onClick={onCancel}>Annuler</button></p>
+    </main>
+  );
+}

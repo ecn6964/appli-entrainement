@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'preact/hooks';
+import { today } from '../engine/dates';
+import { applySession, previewChanges } from '../engine/outcome';
+import type { AppData, DailyDecision, GeneratedSession } from '../engine/types';
+import { loadData, requestPersistence, saveData } from '../store/db';
+import { StopAdvice, uid, unlockAudio } from './common';
+import { Debrief } from './Debrief';
+import { History } from './History';
+import { ClubForm } from './ClubForm';
+import { Onboarding } from './Onboarding';
+import { Player, type PlayerResult } from './Player';
+import { ProfileScreen } from './ProfileScreen';
+import { Questionnaire } from './Questionnaire';
+import { Today } from './Today';
+import { Week } from './Week';
+
+type Route = 'today' | 'week' | 'history' | 'profile' | 'questionnaire' | 'club' | 'player' | 'debrief' | 'stopped';
+
+export function App() {
+  const [data, setData] = useState<AppData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [route, setRoute] = useState<Route>('today');
+  const [live, setLive] = useState<{ session: GeneratedSession; decision: DailyDecision } | null>(null);
+  const [result, setResult] = useState<PlayerResult | null>(null);
+
+  useEffect(() => {
+    loadData().then(setData).catch((e) => setError(String(e)));
+    requestPersistence();
+  }, []);
+
+  const update = (fn: (d: AppData) => AppData) => {
+    setData((prev) => {
+      const next = fn(prev!);
+      saveData(next).catch((e) => setError('Enregistrement impossible : ' + e));
+      return next;
+    });
+  };
+  const replaceAll = (d: AppData) => update(() => d);
+  const go = (r: string) => { setRoute(r as Route); window.scrollTo(0, 0); };
+
+  if (error) return <main><div class="card danger">{error}</div></main>;
+  if (!data) return <main><p class="muted">Chargement…</p></main>;
+  if (!data.profile?.cycleStart) return <Onboarding data={data} update={update} />;
+
+  let screen;
+  switch (route) {
+    case 'questionnaire':
+      screen = <Questionnaire data={data} onCancel={() => go('today')} onDone={(r) => {
+        update((d) => {
+          let profile = d.profile!;
+          if (r.shoulderBackToBaseline === false && profile.shoulderTier > 1)
+            profile = { ...profile, shoulderTier: profile.shoulderTier - 1, shoulderTierChangedOn: today() };
+          return { ...d, profile, readiness: [...d.readiness, r] };
+        });
+        go('today');
+      }} />;
+      break;
+    case 'club':
+      screen = <ClubForm onCancel={() => go('today')} onDone={(k) => {
+        update((d) => ({ ...d, club: [...d.club, k], concussion: k.headKnock ? { since: k.date, symptomsGone: false, medicalOk: false } : d.concussion }));
+        go('today');
+      }} />;
+      break;
+    case 'player':
+      return <Player session={live!.session} data={data} decision={live!.decision} onFinish={(r) => {
+        setResult(r);
+        if (r.stoppedBySignal) {
+          update((d) => applySession(d, live!.session, { ...r, rpe: 0, pain: 0 }, uid(), today()));
+          go('stopped');
+        } else go('debrief');
+      }} />;
+    case 'debrief':
+      screen = <Debrief minutes={result!.actualMinutes} changes={previewChanges(data, result!)} onDone={(b) => {
+        update((d) => applySession(d, live!.session, { ...result!, ...b }, uid(), today()));
+        setLive(null); setResult(null); go('today');
+      }} />;
+      break;
+    case 'stopped':
+      screen = <main><StopAdvice signal={result?.stoppedBySignal ?? ''} /><button class="big" onClick={() => { setLive(null); setResult(null); go('today'); }}>Retour</button></main>;
+      break;
+    case 'week': screen = <Week data={data} />; break;
+    case 'history': screen = <History data={data} update={update} replaceAll={replaceAll} />; break;
+    case 'profile': screen = <ProfileScreen data={data} update={update} />; break;
+    default:
+      screen = <Today data={data} update={update} go={go} start={(session, decision) => { unlockAudio(); setLive({ session, decision }); go('player'); }} />;
+  }
+  const tabs: [Route, string][] = [['today', 'Aujourd’hui'], ['week', 'Semaine'], ['history', 'Historique'], ['profile', 'Profil']];
+  const hideTabs = route === 'debrief' || route === 'stopped';
+  return (
+    <>
+      {screen}
+      {!hideTabs && <nav class="tabs">{tabs.map(([r, l]) => <button class={route === r ? 'on' : ''} onClick={() => go(r)}>{l}</button>)}</nav>}
+    </>
+  );
+}

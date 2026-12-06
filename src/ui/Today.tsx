@@ -1,0 +1,125 @@
+import { useState } from 'preact/hooks';
+import { DAY_NAMES, diffDays, today, weekday, cycleWeek } from '../engine/dates';
+import { decideDay, readinessScore, sportOf, type ReadinessColor } from '../engine/decision';
+import { DAY_LABELS, generateSession, plannedDayType } from '../engine/generate';
+import { canTierUp } from '../engine/pain';
+import { PARAMS } from '../engine/params';
+import type { AppData, DailyDecision, GeneratedSession, Readiness } from '../engine/types';
+import type { Update } from './common';
+
+const INTENSITY_LABEL: Record<string, string> = { normal: 'Normale', intro: 'Introduction', light: 'Allégée', deload: 'Décharge', recovery: 'Récupération' };
+
+function isIOS() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function isStandalone() {
+  return (navigator as unknown as { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches;
+}
+
+export function Today({ data, update, go, start }: {
+  data: AppData; update: Update; go: (r: string) => void;
+  start: (s: GeneratedSession, d: DailyDecision) => void;
+}) {
+  const [showList, setShowList] = useState(false);
+  const p = data.profile!;
+  const date = today();
+  const planned = plannedDayType(p, date);
+  const r: Readiness | undefined = [...data.readiness].reverse().find((x) => x.date === date);
+  const doneToday = data.sessions.filter((s) => s.date === date);
+  const restedToday = data.rests.some((x) => x.date === date);
+  const week = cycleWeek(p.cycleStart, date);
+
+  const banners = [];
+  if (isIOS() && !isStandalone())
+    banners.push(<div class="card warn"><b>Installe l’appli sur l’écran d’accueil</b><p>Partager → « Sur l’écran d’accueil ». Sinon Safari peut effacer tes données après quelques jours sans visite.</p></div>);
+  const daysSinceExport = data.lastExport ? diffDays(date, data.lastExport) : Infinity;
+  if (data.sessions.length + data.club.length > 0 && daysSinceExport >= PARAMS.exportReminderDays)
+    banners.push(<div class="card warn"><div class="spread"><span>Sauvegarde conseillée : exporte tes données (toutes les 2 semaines).</span><button class="small" onClick={() => go('history')}>Exporter</button></div></div>);
+  if (data.concussion && !(data.concussion.symptomsGone && data.concussion.medicalOk))
+    banners.push(<div class="card danger">Coup à la tête signalé le {data.concussion.since} : intensité modérée seulement. Lève cette restriction dans Profil quand les symptômes ont disparu et qu’un médecin a validé la reprise.</div>);
+  const upperPains = data.sessions.filter((s) => s.upper).map((s) => ({ date: s.date, pain: s.painZone === 'epaule_droite' || s.painZone === 'epaule_gauche' || s.painZone == null ? s.pain : 0 }));
+  if (canTierUp(p.shoulderTier, upperPains, p.shoulderTierChangedOn ?? p.cycleStart, date, diffDays))
+    banners.push(<div class="card ok"><div class="spread"><span>2 semaines sans douleur ≥ 3 à l’épaule : tu peux passer au palier {p.shoulderTier + 1} (montre-le d’abord à ton kiné).</span><button class="small" onClick={() => update((d) => ({ ...d, profile: { ...d.profile!, shoulderTier: d.profile!.shoulderTier + 1, shoulderTierChangedOn: date } }))}>Monter</button></div></div>);
+
+  const header = (
+    <>
+      <div class="spread">
+        <h1>{DAY_NAMES[weekday(date)]}</h1>
+        <span class="badge">Semaine {week}</span>
+      </div>
+      {banners}
+    </>
+  );
+
+  if (doneToday.length > 0 || restedToday) {
+    return (
+      <main>
+        {header}
+        <div class="card ok">
+          <h2>{restedToday ? 'Repos aujourd’hui ✓' : 'Séance faite ✓'}</h2>
+          <p>{restedToday ? 'Le repos compte comme une réussite : c’est pendant la récupération que le corps progresse.' : 'Bien joué. La récupération fait partie de l’entraînement.'}</p>
+        </div>
+        <button class="big" onClick={() => go('club')}>Saisir une séance de {sportOf(p)}</button>
+      </main>
+    );
+  }
+
+  if (!r) {
+    const nothingPlanned = planned.type === 'none' || planned.type === 'rest';
+    return (
+      <main>
+        {header}
+        <div class="card">
+          <p class="muted">Prévu aujourd’hui</p>
+          <h2 style={{ marginTop: 0 }}>{DAY_LABELS[planned.type]}</h2>
+          {planned.type === 'rest' && <p>Dimanche : repos complet, non négociable. C’est le seul jour vide de ta semaine.</p>}
+          {planned.type === 'none' && <p>Jour de kiné ou de {sportOf(p)} : pas de séance maison en plus.</p>}
+        </div>
+        {!nothingPlanned && <button class="primary big" onClick={() => go('questionnaire')}>Commencer (questionnaire 20 s)</button>}
+        {nothingPlanned && (
+          <button class="primary big" onClick={() => update((d) => ({ ...d, rests: [...d.rests, { date, reason: 'Jour de repos prévu' }] }))}>Je me repose aujourd’hui</button>
+        )}
+        <p />
+        <button class="big" onClick={() => go('club')}>Saisir une séance de {sportOf(p)}</button>
+        <p class="muted" style={{ marginTop: '16px' }}>Signaux d’arrêt immédiat : douleur dans la poitrine, essoufflement anormal, malaise, vertige, palpitations, douleur articulaire vive, engourdissement.</p>
+      </main>
+    );
+  }
+
+  const decision = decideDay(data, date, r, PARAMS.session.plannedRPE.normal * 35);
+  const session = generateSession(data, date, decision);
+  const color: ReadinessColor = readinessScore(r, p.restingHR).color;
+  const restNow = () => update((d) => ({ ...d, rests: [...d.rests, { date, reason: decision.reasons[0] ?? 'Repos choisi' }] }));
+
+  return (
+    <main>
+      {header}
+      <div class="spread"><span>Forme du jour</span><span class={`badge ${color}`}>{color === 'green' ? 'Vert' : color === 'orange' ? 'Orange' : 'Rouge'}</span></div>
+      {decision.referral && <div class="card danger">{decision.referral}</div>}
+      {session ? (
+        <div class="card">
+          <div class="spread"><h2 style={{ margin: 0 }}>{DAY_LABELS[session.dayType]}</h2><span class="badge">{INTENSITY_LABEL[session.intensity]}</span></div>
+          <p style={{ fontSize: '1.3rem', margin: '8px 0' }}><b>{session.estimatedMinutes} min</b> · effort visé {session.plannedRPE}/10</p>
+          <button class="primary big" onClick={() => start(session, decision)}>Démarrer</button>
+          {session.reasons.length > 0 && (<><p /><b>Pourquoi</b><ul class="reasons">{session.reasons.map((x) => <li>{x}</li>)}</ul></>)}
+          <button class="ghost small" onClick={() => setShowList(!showList)}>{showList ? 'Masquer' : 'Voir'} les exercices</button>
+          {showList && session.blocks.map((b) => (
+            <div><h3>{b.title}{b.rounds > 1 ? ` · ${b.rounds} tours` : ''}</h3>
+              <ul class="reasons">{b.items.map((it) => <li>{it.exercise.name} <small>· {it.interval ? `${it.interval.reps} × ${it.interval.work} s` : it.exercise.mode === 'time' ? `${it.target} s` : `${it.target} rép.`}{it.exercise.perSide ? ' par côté' : ''}{it.maxRounds < b.rounds ? ` · ${it.maxRounds} séries` : ''}</small></li>)}</ul>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div class="card ok">
+          <h2>Repos aujourd’hui</h2>
+          <ul class="reasons">{decision.reasons.map((x) => <li>{x}</li>)}</ul>
+          {decision.reasons.length === 0 && <p>{DAY_LABELS[planned.type]}.</p>}
+          <p>Le repos compte comme une réussite.</p>
+        </div>
+      )}
+      {(decision.offerRest || !session) && <><p /><button class="big" onClick={restNow}>Je me repose aujourd’hui</button></>}
+      <p />
+      <button class="ghost" onClick={() => update((d) => ({ ...d, readiness: d.readiness.filter((x) => x !== r) }))}>Refaire le questionnaire</button>
+    </main>
+  );
+}
