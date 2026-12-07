@@ -89,15 +89,43 @@ export function unlockAudio() {
     audio = audio ?? new (window.AudioContext || W.webkitAudioContext!)();
     if (audio.state === 'suspended') audio.resume();
   } catch { /* son indisponible */ }
+  // iOS : la synthèse vocale doit aussi être déclenchée une première fois par un geste
+  try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { /* voix indisponible */ }
 }
 export function beep(freq = 880, ms = 150, vol = 0.25) {
   if (!audio) return;
+  // iOS suspend le son après une mise en arrière-plan : on le relance à chaque bip
+  if (audio.state !== 'running') audio.resume().catch(() => {});
   const o = audio.createOscillator();
   const g = audio.createGain();
+  o.type = 'square';
   o.frequency.value = freq;
-  g.gain.value = vol;
+  const t0 = audio.currentTime;
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + ms / 1000);
   o.connect(g).connect(audio.destination);
-  o.start();
-  o.stop(audio.currentTime + ms / 1000);
+  o.start(t0);
+  o.stop(t0 + ms / 1000);
   try { navigator.vibrate?.(ms); } catch { /* iOS : pas de vibration web */ }
+}
+
+let voiceOn = (() => { try { return localStorage.getItem('voice') !== 'off'; } catch { return true; } })();
+export function isVoiceOn() { return voiceOn; }
+export function setVoiceOn(v: boolean) {
+  voiceOn = v;
+  try { localStorage.setItem('voice', v ? 'on' : 'off'); } catch { /* sans stockage */ }
+  if (!v) try { speechSynthesis.cancel(); } catch { /* */ }
+}
+/** Annonce vocale en français (synthèse du système, hors ligne sur iPhone). */
+export function say(text: string) {
+  if (!voiceOn) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'fr-FR';
+    u.rate = 1.05;
+    const fr = speechSynthesis.getVoices().find((v) => v.lang?.startsWith('fr'));
+    if (fr) u.voice = fr;
+    speechSynthesis.speak(u);
+  } catch { /* voix indisponible */ }
 }

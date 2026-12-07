@@ -111,6 +111,13 @@ export const PARAMS = {
   /** Niveaux par défaut si les tests ne sont pas faits (dépistage « oui » sans avis médical). */
   defaultLevels: { knee: 2, hip: 2, push: 5, pull: 2, scap: 1, coreFront: 2, coreLat: 1, agility: 1, cardio: 1 } as Record<Family, number>,
 
+  /** Lecteur de séance. */
+  player: {
+    prepSeconds: 5, // annonce du prochain exercice
+    switchSideSeconds: 5, // changement de côté gauche → droite
+    endBeeps: 3, // bips des 3 dernières secondes
+  },
+
   /** Rappel d'export (spec.md §2). */
   exportReminderDays: 14,
 };

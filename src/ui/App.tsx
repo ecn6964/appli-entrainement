@@ -6,6 +6,7 @@ import { loadData, requestPersistence, saveData } from '../store/db';
 import { StopAdvice, uid, unlockAudio } from './common';
 import { Debrief } from './Debrief';
 import { History } from './History';
+import { Library } from './Library';
 import { ClubForm } from './ClubForm';
 import { Onboarding } from './Onboarding';
 import { Player, type PlayerResult } from './Player';
@@ -14,7 +15,7 @@ import { Questionnaire } from './Questionnaire';
 import { Today } from './Today';
 import { Week } from './Week';
 
-type Route = 'today' | 'week' | 'history' | 'profile' | 'questionnaire' | 'club' | 'player' | 'debrief' | 'stopped';
+type Route = 'today' | 'week' | 'history' | 'profile' | 'questionnaire' | 'club' | 'player' | 'debrief' | 'stopped' | 'library';
 
 export function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -80,7 +81,8 @@ export function App() {
       break;
     case 'week': screen = <Week data={data} />; break;
     case 'history': screen = <History data={data} update={update} replaceAll={replaceAll} />; break;
-    case 'profile': screen = <ProfileScreen data={data} update={update} />; break;
+    case 'profile': screen = <ProfileScreen data={data} update={update} onLibrary={() => go('library')} />; break;
+    case 'library': screen = <Library onBack={() => go('profile')} />; break;
     default:
       screen = <Today data={data} update={update} go={go} start={(session, decision) => { unlockAudio(); setLive({ session, decision }); go('player'); }} />;
   }

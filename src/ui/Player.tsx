@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { easierVariant } from '../engine/generate';
 import { painAction } from '../engine/pain';
-import { replaceExercise, toSteps, type Step } from '../engine/steps';
+import { previousIndex, replaceExercise, toSteps, type Step } from '../engine/steps';
+import { Figure } from './anim/Figure';
 import type { AppData, DailyDecision, Exercise, GeneratedSession, PainEvent, Zone } from '../engine/types';
 import { today } from '../engine/dates';
-import { beep, Choices, STOP_SIGNALS, uid, ZonePicker } from './common';
+import { beep, Choices, isVoiceOn, say, setVoiceOn, STOP_SIGNALS, uid, ZonePicker } from './common';
 
 export interface PlayerResult {
   actualMinutes: number;
@@ -66,14 +67,22 @@ export function Player({ session, data, decision, onFinish }: {
     tierDown: tierDown.current, completed, stoppedBySignal: signal,
   });
 
-  const next = () => {
-    beep(step?.kind === 'rest' ? 1100 : 660, 180);
+  const goTo = (j: number) => {
     lastBeep.current = -1;
-    if (i + 1 >= steps.length) { finish(true); return; }
-    setI(i + 1);
+    setI(j);
     setStepStart(Date.now());
     setPausedAt(null);
   };
+  const next = () => {
+    beep(1320, 350, 0.5); // fin d'étape : bip long
+    if (i + 1 >= steps.length) { finish(true); return; }
+    goTo(i + 1);
+  };
+  const back = () => {
+    const j = previousIndex(steps, i);
+    if (j !== i) { goTo(j); showToast('Retour à l’étape précédente.'); }
+  };
+  const [voice, setVoice] = useState(isVoiceOn());
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 200);
@@ -82,9 +91,23 @@ export function Player({ session, data, decision, onFinish }: {
 
   useEffect(() => {
     if (!step || step.mode !== 'time' || paused) return;
-    if (remaining <= 3 && remaining > 0 && lastBeep.current !== remaining) { lastBeep.current = remaining; beep(520, 90, 0.18); }
+    // 3 bips nets sur les 3 dernières secondes de chaque minuteur
+    if (remaining <= 3 && remaining > 0 && lastBeep.current !== remaining) { lastBeep.current = remaining; beep(880, 160, 0.5); }
     if (remaining === 0 && elapsed > 0.5) next();
   }, [remaining, paused]);
+
+  // Annonce vocale de chaque étape
+  useEffect(() => {
+    if (!step) return;
+    const nw = steps.slice(i + 1).find((x) => x.kind === 'work');
+    const dose = (st?: Step) => !st ? '' : st.mode === 'reps' ? `${st.reps} répétitions${st.exercise?.perSide ? ' par côté' : ''}` : `${st.seconds} secondes${st.side ? ' par côté' : ''}`;
+    if (step.kind === 'prep') say(`Prochain exercice : ${step.exercise?.name}. ${dose(nw)}.`);
+    else if (step.kind === 'rest') say(nw ? `Récupération. Ensuite : ${nw.exercise?.name}, ${dose(nw)}.` : 'Récupération.');
+    else if (step.kind === 'switch') say('Change de côté.');
+    else if (step.side === 'gauche') say('Côté gauche. C’est parti.');
+    else if (step.side === 'droite') say('Côté droit.');
+    else say('C’est parti.');
+  }, [i, steps]);
 
   useEffect(() => {
     if (!step?.exercise?.reaction || step.kind !== 'work' || paused) return;
@@ -150,41 +173,64 @@ export function Player({ session, data, decision, onFinish }: {
   if (!step) return null;
   const nextWork = steps.slice(i + 1).find((s) => s.kind === 'work');
   const progress = Math.round((i / steps.length) * 100);
+  const showCount = (cls = '') => <div class={`count ${cls} ${remaining <= 3 ? 'last' : ''}`}>{remaining}</div>;
+  const dose = (st?: Step) => !st ? '' : st.mode === 'reps' ? `${st.reps}${st.exercise?.perSide ? ' par côté' : ' rép.'}` : `${st.seconds} s${st.side ? ' par côté' : ''}`;
 
   return (
     <div class="player">
       <div class="top">
         <button class="small" onClick={() => openModal('quit')}>Terminer</button>
-        <span>{step.blockTitle}{step.round ? ` · tour ${step.round}/${step.rounds}` : ''}</span>
+        <button class="small" aria-pressed={voice} aria-label={voice ? 'Couper la voix' : 'Activer la voix'} onClick={() => { setVoiceOn(!voice); setVoice(!voice); }}>{voice ? '🔊 Voix' : '🔇 Voix'}</button>
         <button class="danger small" onClick={() => openModal('signal')}>Signal d’alerte</button>
       </div>
+      <div class="blockline">{step.blockTitle}{step.round ? ` · tour ${step.round}/${step.rounds}` : ''}</div>
       <div class="progress"><div style={{ width: `${progress}%` }} /></div>
       {!wake && i === 0 && <small class="muted">Écran : le maintien allumé n’est pas disponible ici. Règle le verrouillage automatique sur « Jamais » pendant la séance.</small>}
       <div class="center">
-        {step.kind === 'rest' ? (
+        {step.kind === 'prep' && (
+          <>
+            <div class="next">Prochain exercice</div>
+            <div class="exname">{nextWork?.label ?? step.exercise?.name}</div>
+            <div class="fig"><Figure exercise={step.exercise} size="100%" paused={paused} /></div>
+            <div class="cue">{dose(nextWork)} · {step.exercise?.cue}</div>
+            {showCount('rest')}
+          </>
+        )}
+        {step.kind === 'switch' && (
+          <>
+            <div class="exname" style={{ color: 'var(--info)' }}>Change de côté</div>
+            <div class="next">Ensuite : {nextWork?.label}</div>
+            {showCount('rest')}
+          </>
+        )}
+        {step.kind === 'rest' && (
           <>
             <div class="exname" style={{ color: 'var(--info)' }}>{step.label}</div>
-            <div class={`count rest`}>{remaining}</div>
-            {nextWork && <div class="next">Ensuite : <b>{nextWork.label}</b>{nextWork.reps ? ` · ${nextWork.reps}${nextWork.exercise?.perSide ? ' par côté' : ''}` : ''}</div>}
+            {showCount('rest')}
+            {nextWork && <div class="next">Ensuite : <b>{nextWork.label}</b> · {dose(nextWork)}</div>}
+            {nextWork && <div class="fig small"><Figure exercise={nextWork.exercise} size="100%" paused={paused} /></div>}
           </>
-        ) : (
+        )}
+        {step.kind === 'work' && (
           <>
             <div class="exname">{step.label}</div>
-            {step.exercise?.reaction && !paused ? <div class="arrow">{ARROWS[arrow]}</div> : null}
+            {step.exercise?.reaction && !paused
+              ? <div class="arrow">{ARROWS[arrow]}</div>
+              : <div class="fig"><Figure exercise={step.exercise} size="100%" paused={paused} /></div>}
             {step.mode === 'time'
-              ? <div class={`count ${remaining <= 3 ? 'last' : ''}`}>{remaining}</div>
+              ? showCount()
               : <div class="count">{step.reps}<span style={{ fontSize: '.25em' }}>{step.exercise?.perSide ? ' / côté' : ' rép.'}</span></div>}
             <div class="cue">{step.exercise?.cue}</div>
-            {step.block === 'A' || step.block === 'B' ? <div class="next">Garde {session.rir} répétitions en réserve. Jamais jusqu’à l’échec.</div> : null}
-            {nextWork && <div class="next">Ensuite : {nextWork.label}</div>}
+            {step.block === 'A' || step.block === 'B' ? <div class="next">Garde {session.rir} répétitions en réserve.</div> : null}
           </>
         )}
         {toast && <div class="card warn" style={{ fontSize: '1.1rem' }}>{toast}</div>}
         {pausedAt != null && modal == null && <div class="badge orange">En pause</div>}
       </div>
       <div class="controls">
-        <button class="primary main-action" onClick={next}>{step.kind === 'rest' ? 'Passer la récup' : step.mode === 'reps' ? 'Fait' : 'Suivant'}</button>
-        <button onClick={onTooHard} disabled={!currentExercise || step.block === 'warmup' || step.block === 'cooldown'}>Trop dur</button>
+        <button class="primary main-action" onClick={next}>{step.kind === 'work' ? (step.mode === 'reps' ? 'Fait' : 'Suivant') : step.kind === 'rest' ? 'Passer la récup' : 'Passer'}</button>
+        <button onClick={back} disabled={previousIndex(steps, i) === i} aria-label="Retour à l’étape précédente">← Retour</button>
+        <button onClick={onTooHard} disabled={!currentExercise || step.block === 'warmup' || step.block === 'cooldown' || step.block === 'recovery'}>Trop dur</button>
         <button onClick={() => { setPain({ zone: currentExercise?.upper ? data.profile?.rehabShoulder : undefined }); openModal('pain'); }} style={{ borderColor: 'var(--warn)', color: 'var(--warn)' }}>Douleur</button>
         <button onClick={pause}>{pausedAt != null ? 'Reprendre' : 'Pause'}</button>
       </div>

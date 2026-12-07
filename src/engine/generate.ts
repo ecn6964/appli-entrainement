@@ -113,9 +113,10 @@ function repsTarget(e: Exercise, intensity: Intensity): number {
 export function itemSeconds(it: PlannedItem): number {
   const e = it.exercise;
   const sides = e.perSide ? 2 : 1;
-  if (it.interval) return it.interval.reps * (it.interval.work * sides + it.interval.rest);
-  if (e.mode === 'time') return it.target * sides;
-  return it.target * (e.secPerRep ?? 3) * sides;
+  const sw = e.perSide ? PARAMS.player.switchSideSeconds : 0;
+  if (it.interval) return it.interval.reps * (it.interval.work * sides + sw + it.interval.rest);
+  if (e.mode === 'time') return it.target * sides + sw;
+  return it.target * (e.secPerRep ?? 3) * sides + sw;
 }
 
 export function blockSeconds(b: Block): number {
@@ -126,6 +127,9 @@ export function blockSeconds(b: Block): number {
     t += Math.max(0, items.length - 1) * b.restBetween;
     if (r < b.rounds) t += b.restRounds;
   }
+  // annonces de 5 s avant chaque exercice des blocs minutés, et en début de bloc
+  const simple = b.rounds === 1 && b.items.every((i) => !i.interval);
+  t += PARAMS.player.prepSeconds * (simple ? b.items.length : 1);
   return t;
 }
 
@@ -135,7 +139,7 @@ export function sessionMinutes(blocks: Block[]): number {
 
 function timeBlock(key: Block['key'], title: string, list: Exercise[]): Block {
   return {
-    key, title, rounds: 1, restBetween: 5, restRounds: 0,
+    key, title, rounds: 1, restBetween: 0, restRounds: 0,
     items: list.map((e) => ({ exercise: e, target: e.seconds ?? 30, maxRounds: 1, heavy: false })),
   };
 }

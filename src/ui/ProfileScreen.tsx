@@ -17,7 +17,7 @@ const TIERS = [
   ['5', 'Pompes sur genoux puis complètes', 'Tirages variés'],
 ];
 
-export function ProfileScreen({ data, update }: { data: AppData; update: Update }) {
+export function ProfileScreen({ data, update, onLibrary }: { data: AppData; update: Update; onLibrary: () => void }) {
   const [p, setP] = useState<Profile>(data.profile!);
   const [mode, setMode] = useState<'view' | 'tests' | 'parq'>('view');
   const [tests, setTests] = useState<TestResults>({ date: today() });
@@ -45,6 +45,7 @@ export function ProfileScreen({ data, update }: { data: AppData; update: Update 
   return (
     <main>
       <h1>Profil</h1>
+      <button class="big" onClick={onLibrary}>Voir tous les exercices (animations)</button>
       <div class="card">
         <h3>Palier du haut du corps{p.rehabShoulder ? ` (épaule ${p.rehabShoulder === 'epaule_droite' ? 'droite' : 'gauche'} en reprise)` : ''}</h3>
         <p class="muted">Règle de reprise : douleur strictement sous 3/10. On monte d’un palier après 2 semaines sans douleur ≥ 3, jamais plus vite. Effet : plafonne la poussée et le tirage.</p>
