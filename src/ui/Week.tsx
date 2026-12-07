@@ -1,44 +1,121 @@
-import { addDays, DAY_SHORT, mondayOf, today } from '../engine/dates';
-import { DAY_LABELS, plannedDayType } from '../engine/generate';
+import { useState } from 'preact/hooks';
+import { addDays, cycleWeek, DAY_NAMES, DAY_SHORT, fromISO, mondayOf, today } from '../engine/dates';
+import { sportOf } from '../engine/decision';
+import { DAY_LABELS } from '../engine/generate';
 import { acwr, chronicWeeklyAverage, dayLoad, monotony } from '../engine/load';
 import { PARAMS } from '../engine/params';
-import { sportOf } from '../engine/decision';
-import type { AppData } from '../engine/types';
+import { previewDay } from '../engine/preview';
+import type { AppData, Weekday } from '../engine/types';
+import { Figure } from './anim/Figure';
 
-const SHORT: Record<string, string> = { lower: 'Bas', upper: 'Haut', full: 'Complet', lowerLight: 'Jambes légères', recovery: 'Récup', rest: 'Repos', none: '—' };
+const SHORT: Record<string, string> = { lower: 'Bas', upper: 'Haut', full: 'Complet', lowerLight: 'Jambes', recovery: 'Récup', rest: 'Repos', none: '—' };
+const INTENSITY: Record<string, string> = { normal: 'Normale', intro: 'Introduction', light: 'Allégée', deload: 'Décharge', recovery: 'Récupération' };
+const MAX_AHEAD = 8; // semaines visibles à l'avance
+const MAX_BACK = 12;
+
+function dateLabel(d: string) {
+  return fromISO(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+}
 
 export function Week({ data }: { data: AppData }) {
   const p = data.profile!;
   const t = today();
-  const mon = mondayOf(t);
+  const [offset, setOffset] = useState(0);
+  const [selected, setSelected] = useState<string>(t);
+  const [openEx, setOpenEx] = useState<string | null>(null);
+  const mon = addDays(mondayOf(t), offset * 7);
   const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const sun = addDays(mon, 6);
-  const total = days.reduce((a, d) => a + dayLoad(data, d).total, 0);
-  const chronic = chronicWeeklyAverage(data, t);
-  const ratio = acwr(data, t);
-  const mono = monotony(data, t);
+  const cw = cycleWeek(p.cycleStart, mon);
+  const phase = PARAMS.cycle.deloadWeeks.includes(cw) ? 'Décharge' : PARAMS.cycle.introWeeks.includes(cw) ? 'Introduction' : null;
+  const sel = days.includes(selected) ? selected : days[0];
+  const pv = previewDay(data, sel, t);
+  const ses = data.sessions.filter((s) => s.date === sel);
+  const kr = data.club.filter((k) => k.date === sel);
+  const rested = data.rests.some((x) => x.date === sel);
+  const wd = days.indexOf(sel) as Weekday;
+  const endOfWeek = offset === 0 ? t : sun;
+  const total = days.filter((d) => d <= t).reduce((a, d) => a + dayLoad(data, d).total, 0);
+  const chronic = chronicWeeklyAverage(data, endOfWeek);
+
+  const go = (o: number) => { setOffset(o); setSelected(o === 0 ? t : addDays(mondayOf(t), o * 7)); setOpenEx(null); };
+
   return (
     <main>
-      <h1>Ma semaine</h1>
-      <div class="week">
+      <div class="spread">
+        <button class="small" disabled={offset <= -MAX_BACK} onClick={() => go(offset - 1)} aria-label="Semaine précédente">‹</button>
+        <div style={{ textAlign: 'center', flex: 1 }}>
+          <b>{offset === 0 ? 'Cette semaine' : offset === 1 ? 'Semaine prochaine' : `Semaine du ${dateLabel(mon)}`}</b><br />
+          <small class="muted">Semaine {cw} du cycle{phase ? ` · ${phase}` : ''}</small>
+        </div>
+        <button class="small" disabled={offset >= MAX_AHEAD} onClick={() => go(offset + 1)} aria-label="Semaine suivante">›</button>
+      </div>
+      {offset !== 0 && <p style={{ textAlign: 'center' }}><button class="ghost small" onClick={() => go(0)}>Revenir à aujourd’hui</button></p>}
+
+      <div class="week" role="tablist">
         {days.map((d, i) => {
-          const ses = data.sessions.filter((s) => s.date === d);
-          const kr = data.club.filter((k) => k.date === d);
+          const done = data.sessions.filter((s) => s.date === d);
+          const k = data.club.filter((x) => x.date === d);
           const rest = data.rests.some((x) => x.date === d);
-          const planned = plannedDayType(p, d).type;
+          const planned = previewDay(data, d, t).planned;
           return (
-            <div class={`day ${d === t ? 'today' : ''}`}>
+            <button type="button" role="tab" aria-selected={d === sel} class={`day ${d === t ? 'today' : ''} ${d === sel ? 'sel' : ''}`} onClick={() => { setSelected(d); setOpenEx(null); }}>
               <b>{DAY_SHORT[i]}</b>
-              <small class="muted">{SHORT[planned]}</small>
-              {p.kineDays.includes(i as never) && <span class="pill">Kiné</span>}
-              {p.clubDays.includes(i as never) && kr.length === 0 && <span class="pill club" style={{ opacity: 0.6 }}>{sportOf(p)} ?</span>}
-              {ses.map((s) => <span class="pill home">{s.actualMinutes}′ · {s.rpe}</span>)}
-              {kr.map((k) => <span class="pill club">{sportOf(p)} {k.minutes}′ · {k.rpe}</span>)}
+              <small class="muted">{fromISO(d).getDate()}</small>
+              <span class="pill">{SHORT[planned]}</span>
+              {p.kineDays.includes(i as Weekday) && <span class="pill">Kiné</span>}
+              {p.clubDays.includes(i as Weekday) && k.length === 0 && <span class="pill club" style={{ opacity: 0.6 }}>Club</span>}
+              {done.map((s) => <span class="pill home">✓ {s.actualMinutes}′</span>)}
+              {k.map(() => <span class="pill club">Club ✓</span>)}
               {rest && <span class="pill rest">Repos ✓</span>}
-            </div>
+            </button>
           );
         })}
       </div>
+
+      <div class="card">
+        <h2 style={{ marginTop: 0 }}>{DAY_NAMES[wd]} {dateLabel(sel)}</h2>
+        {p.kineDays.includes(wd) && <p class="muted">Kiné ce jour-là : pas de bloc haut du corps.</p>}
+        {p.clubDays.includes(wd) && <p class="muted">{sportOf(p)} prévu : pas de séance maison en plus.</p>}
+
+        {sel < t && (
+          <>
+            {ses.map((s) => <p>✓ {DAY_LABELS[s.dayType]} · {s.actualMinutes} min · effort {s.rpe}/10{s.pain ? ` · douleur ${s.pain}/10` : ''}</p>)}
+            {kr.map((k) => <p>✓ {sportOf(p)} · {k.minutes} min · effort {k.rpe}/10</p>)}
+            {rested && <p>✓ Repos</p>}
+            {ses.length + kr.length === 0 && !rested && <p class="muted">Rien d’enregistré. Prévu : {DAY_LABELS[pv.planned]}.</p>}
+          </>
+        )}
+
+        {sel >= t && ses.length > 0 && <p>✓ Séance faite : {ses[0].actualMinutes} min, effort {ses[0].rpe}/10.</p>}
+        {sel >= t && ses.length === 0 && (pv.session ? (
+          <>
+            <div class="spread"><b>{DAY_LABELS[pv.session.dayType]}</b><span class="badge">{INTENSITY[pv.session.intensity]}</span></div>
+            <p style={{ margin: '6px 0' }}><b>≈ {pv.session.estimatedMinutes} min</b> · effort visé {pv.session.plannedRPE}/10</p>
+            {pv.provisional && <p class="muted">Provisoire : la séance réelle est recalculée le jour même avec ton questionnaire, ton {sportOf(p)} de la veille et ta charge. Elle peut devenir plus légère ou se transformer en repos.</p>}
+            {pv.session.blocks.filter((b) => b.key !== 'recup').map((b) => (
+              <div>
+                <h3>{b.title}{b.rounds > 1 ? ` · ${b.rounds} tours` : ''}</h3>
+                {b.items.map((it) => (
+                  <div class="row" style={{ flexWrap: 'nowrap', alignItems: 'center', cursor: 'pointer', margin: '4px 0' }} onClick={() => setOpenEx(openEx === it.exercise.id ? null : it.exercise.id)}>
+                    <div style={{ flex: 'none', width: openEx === it.exercise.id ? '160px' : '52px' }}>
+                      <Figure exercise={it.exercise} size="100%" still={openEx === it.exercise.id ? undefined : 'b'} />
+                    </div>
+                    <div>
+                      {it.exercise.name}
+                      <small class="muted"> · {it.interval ? `${it.interval.reps} × ${it.interval.work} s` : it.exercise.mode === 'time' ? `${it.target} s` : `${it.target} rép.`}{it.exercise.perSide ? ' par côté' : ''}{it.maxRounds < b.rounds ? ` · ${it.maxRounds} séries` : ''}</small>
+                      {openEx === it.exercise.id && <p class="muted" style={{ margin: '4px 0 0' }}>{it.exercise.cue}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </>
+        ) : (
+          <p>{pv.planned === 'rest' ? 'Repos complet. Le repos compte comme une réussite.' : pv.planned === 'none' ? 'Pas de séance maison prévue.' : 'Repos ou séance adaptée selon ta forme.'}</p>
+        ))}
+      </div>
+
       <div class="card">
         <table>
           <tbody>
@@ -46,14 +123,10 @@ export function Week({ data }: { data: AppData }) {
             <tr><td>Moyenne des 4 semaines précédentes</td><td>{chronic ? Math.round(chronic) : 'pas encore assez de données'}</td></tr>
             <tr><td>Limite de progression (+{Math.round(PARAMS.load.weeklyIncreaseMax * 100)} %)</td><td>{chronic ? Math.round(chronic * (1 + PARAMS.load.weeklyIncreaseMax)) : '—'}</td></tr>
             <tr><td>Séances haut du corps</td><td>{data.sessions.filter((x) => x.upper && x.date >= mon && x.date <= sun).length} / {PARAMS.shoulder.maxUpperSessionsPerWeek}</td></tr>
-            <tr><td>Ratio aigu/chronique <small>(indicateur seulement, fiabilité contestée)</small></td><td>{ratio ? ratio.toFixed(2) : '—'}</td></tr>
-            <tr><td>Monotonie <small>(plus c’est haut, plus la semaine se ressemble)</small></td><td>{mono ? mono.toFixed(1) : '—'}</td></tr>
+            {offset === 0 && <tr><td>Ratio aigu/chronique <small>(indicateur seulement, fiabilité contestée)</small></td><td>{acwr(data, t)?.toFixed(2) ?? '—'}</td></tr>}
+            {offset === 0 && <tr><td>Monotonie <small>(plus c’est haut, plus la semaine se ressemble)</small></td><td>{monotony(data, t)?.toFixed(1) ?? '—'}</td></tr>}
           </tbody>
         </table>
-      </div>
-      <div class="card">
-        <h3>Plan type</h3>
-        <ul class="reasons">{days.map((d, i) => <li>{DAY_SHORT[i]} : {DAY_LABELS[plannedDayType(p, d).type]}</li>)}</ul>
       </div>
     </main>
   );

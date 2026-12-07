@@ -214,3 +214,22 @@ describe('après la séance', () => {
     expect(out.pains.length).toBe(1);
   });
 });
+
+import { previewDay } from '../src/engine/preview';
+describe('calendrier : aperçu des séances à venir', () => {
+  it('semaine à venir conforme au plan, marquée provisoire, sans haut du corps le lendemain du club', () => {
+    const d = data();
+    const types = Array.from({ length: 7 }, (_, i) => previewDay(d, addDays(MONDAY, 7 + i), MONDAY));
+    expect(types.map((x) => x.session?.dayType ?? 'none')).toEqual(['lower', 'upper', 'none', 'recovery', 'none', 'full', 'none']);
+    expect(types.every((x) => x.provisional)).toBe(true);
+    expect(types[3].session?.upper ?? false).toBe(false);
+  });
+  it('semaine 4 annoncée en décharge', () => {
+    const pv = previewDay(data(), addDays(MONDAY, 21), MONDAY);
+    expect(pv.phase).toBe('deload');
+    expect(pv.session!.intensity).toBe('deload');
+  });
+  it('jour passé : pas d’aperçu', () => {
+    expect(previewDay(data(), MONDAY, addDays(MONDAY, 2)).session).toBeNull();
+  });
+});

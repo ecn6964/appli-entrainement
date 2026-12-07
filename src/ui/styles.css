@@ -94,3 +94,6 @@ td, th { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: lef
 .modal .card { max-width: 640px; margin: 0 auto; }
 .signal-list button { display: block; width: 100%; margin: 8px 0; text-align: left; min-height: 60px; font-size: 1.1rem; }
 @media (prefers-contrast: more) { :root { --muted: #d0d6dd; --line: #59636f; } }
+.week button.day { font: inherit; color: var(--text); cursor: pointer; padding: 8px 2px; min-height: 120px; display: block; width: 100%; }
+.week .day.sel { background: var(--panel2); border-color: var(--info); border-width: 2px; }
+.week .pill { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
