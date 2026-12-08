@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
-import { DAY_NAMES, diffDays, today, weekday, cycleWeek } from '../engine/dates';
+import { addDays, DAY_NAMES, diffDays, today, weekday, cycleWeek } from '../engine/dates';
 import { decideDay, readinessScore, sportOf, type ReadinessColor } from '../engine/decision';
 import { DAY_LABELS, generateSession, plannedDayType } from '../engine/generate';
+import { backupReminderDue } from '../engine/backup';
 import { canTierUp } from '../engine/pain';
 import { PARAMS } from '../engine/params';
 import type { AppData, DailyDecision, GeneratedSession, Readiness } from '../engine/types';
@@ -32,9 +33,8 @@ export function Today({ data, update, go, start }: {
   const banners = [];
   if (isIOS() && !isStandalone())
     banners.push(<div class="card warn"><b>Installe l’appli sur l’écran d’accueil</b><p>Partager → « Sur l’écran d’accueil ». Sinon Safari peut effacer tes données après quelques jours sans visite.</p></div>);
-  const daysSinceExport = data.lastExport ? diffDays(date, data.lastExport) : Infinity;
-  if (data.sessions.length + data.club.length > 0 && daysSinceExport >= PARAMS.exportReminderDays)
-    banners.push(<div class="card warn"><div class="spread"><span>Sauvegarde conseillée : exporte tes données (toutes les 2 semaines).</span><button class="small" onClick={() => go('history')}>Exporter</button></div></div>);
+  if (backupReminderDue(data, date))
+    banners.push(<div class="card"><p style={{ marginTop: 0 }}>{data.lastExport ? `Dernière sauvegarde le ${data.lastExport}.` : 'Tes données ne sont que sur cet appareil.'} Une copie prend 10 secondes.</p><div class="row"><button class="small" onClick={() => update((d) => ({ ...d, backupReminderAfter: addDays(date, PARAMS.exportSnoozeDays) }))}>Plus tard</button><button class="small" onClick={() => go('history')}>Sauvegarder</button></div></div>);
   if (data.concussion && !(data.concussion.symptomsGone && data.concussion.medicalOk))
     banners.push(<div class="card danger">Coup à la tête signalé le {data.concussion.since} : intensité modérée seulement. Lève cette restriction dans Profil quand les symptômes ont disparu et qu’un médecin a validé la reprise.</div>);
   const upperPains = data.sessions.filter((s) => s.upper).map((s) => ({ date: s.date, pain: s.painZone === 'epaule_droite' || s.painZone === 'epaule_gauche' || s.painZone == null ? s.pain : 0 }));
