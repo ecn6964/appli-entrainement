@@ -8,6 +8,7 @@ import { sportOf } from '../engine/decision';
 import { ProfileForm } from './ProfileForm';
 import { TestsForm } from './TestsForm';
 import { LevelsSummary } from './LevelsSummary';
+import { Backup } from './Backup';
 
 // PAR-Q+ 2024, 7 questions générales (paraphrase française ; version officielle : eparmedx.com).
 export const PARQ = [
@@ -61,7 +62,7 @@ export function Parq({ initial, onDone }: { initial?: Screening; onDone: (s: Scr
   );
 }
 
-export function Onboarding({ data, update }: { data: AppData; update: Update }) {
+export function Onboarding({ data, update, replaceAll }: { data: AppData; update: Update; replaceAll: (d: AppData) => void }) {
   const [step, setStep] = useState<'welcome' | 'parq' | 'profile' | 'tests' | 'plan'>('welcome');
   const [profile, setProfile] = useState<Profile>(data.profile ?? defaultProfile());
   const [screening, setScreening] = useState<Screening | undefined>(data.screening);
@@ -80,6 +81,7 @@ export function Onboarding({ data, update }: { data: AppData; update: Update }) 
         </div>
         <p>Première utilisation : environ 25 min (dépistage, profil, tests guidés).</p>
         <button class="primary big" onClick={() => setStep('parq')}>Commencer</button>
+        <Backup data={data} update={update} replaceAll={replaceAll} importOnly />
       </main>
     );
   if (step === 'parq')

@@ -41,7 +41,7 @@ export function App() {
 
   if (error) return <main><div class="card danger">{error}</div></main>;
   if (!data) return <main><p class="muted">Chargement…</p></main>;
-  if (!data.profile?.cycleStart) return <Onboarding data={data} update={update} />;
+  if (!data.profile?.cycleStart) return <Onboarding data={data} update={update} replaceAll={replaceAll} />;
 
   let screen;
   switch (route) {

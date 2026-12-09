@@ -225,6 +225,8 @@ export interface AppData {
   rests: RestLog[];
   concussion?: ConcussionState;
   lastExport?: ISODate;
+  /** Rappel de sauvegarde reporté jusqu'à cette date (« Plus tard »). */
+  backupReminderAfter?: ISODate;
 }
 
 export type Intensity = 'normal' | 'intro' | 'light' | 'deload' | 'recovery';

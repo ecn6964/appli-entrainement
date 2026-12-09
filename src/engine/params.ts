@@ -120,6 +120,8 @@ export const PARAMS = {
 
   /** Rappel d'export (spec.md §2). */
   exportReminderDays: 14,
+  /** « Plus tard » sur le rappel de sauvegarde : le reporte de N jours. */
+  exportSnoozeDays: 7,
 };
 
 export type Params = typeof PARAMS;
