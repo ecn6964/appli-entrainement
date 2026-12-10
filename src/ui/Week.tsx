@@ -7,6 +7,7 @@ import { PARAMS } from '../engine/params';
 import { previewDay } from '../engine/preview';
 import type { AppData, Weekday } from '../engine/types';
 import { clubSkipped, setClubSkip } from '../engine/club';
+import { clearKineMove, isUsualKineDay, kineMoveFrom, kineMovesTo, kineOn, moveKine } from '../engine/kine';
 import type { Update } from './common';
 import { Figure } from './anim/Figure';
 
@@ -25,6 +26,7 @@ export function Week({ data, update }: { data: AppData; update: Update }) {
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string>(t);
   const [openEx, setOpenEx] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
   const mon = addDays(mondayOf(t), offset * 7);
   const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const sun = addDays(mon, 6);
@@ -40,7 +42,10 @@ export function Week({ data, update }: { data: AppData; update: Update }) {
   const total = days.filter((d) => d <= t).reduce((a, d) => a + dayLoad(data, d).total, 0);
   const chronic = chronicWeeklyAverage(data, endOfWeek);
 
-  const go = (o: number) => { setOffset(o); setSelected(o === 0 ? t : addDays(mondayOf(t), o * 7)); setOpenEx(null); };
+  const go = (o: number) => { setOffset(o); setSelected(o === 0 ? t : addDays(mondayOf(t), o * 7)); setOpenEx(null); setMoving(false); };
+  const dayName = (d: string) => `${DAY_NAMES[days.indexOf(d)].toLowerCase()} ${fromISO(d).getDate()}`;
+  const moveFrom = kineMoveFrom(data, sel);
+  const arrived = kineMovesTo(data, sel);
 
   return (
     <main>
@@ -61,11 +66,12 @@ export function Week({ data, update }: { data: AppData; update: Update }) {
           const rest = data.rests.some((x) => x.date === d);
           const planned = previewDay(data, d, t).planned;
           return (
-            <button type="button" role="tab" aria-selected={d === sel} class={`day ${d === t ? 'today' : ''} ${d === sel ? 'sel' : ''}`} onClick={() => { setSelected(d); setOpenEx(null); }}>
+            <button type="button" role="tab" aria-selected={d === sel} class={`day ${d === t ? 'today' : ''} ${d === sel ? 'sel' : ''}`} onClick={() => { setSelected(d); setOpenEx(null); setMoving(false); }}>
               <b>{DAY_SHORT[i]}</b>
               <small class="muted">{fromISO(d).getDate()}</small>
               <span class="pill">{SHORT[planned]}</span>
-              {p.kineDays.includes(i as Weekday) && <span class="pill">Kiné</span>}
+              {kineOn(data, d) && <span class="pill">Kiné</span>}
+              {kineMoveFrom(data, d) && <span class="pill" style={{ textDecoration: 'line-through', opacity: 0.6 }}>Kiné</span>}
               {p.clubDays.includes(i as Weekday) && k.length === 0 && (clubSkipped(data, d)
                 ? <span class="pill" style={{ textDecoration: 'line-through', opacity: 0.6 }}>Club</span>
                 : <span class="pill club" style={{ opacity: 0.6 }}>Club</span>)}
@@ -79,7 +85,38 @@ export function Week({ data, update }: { data: AppData; update: Update }) {
 
       <div class="card">
         <h2 style={{ marginTop: 0 }}>{DAY_NAMES[wd]} {dateLabel(sel)}</h2>
-        {p.kineDays.includes(wd) && <p class="muted">Kiné ce jour-là : pas de bloc haut du corps.</p>}
+        {isUsualKineDay(p, sel) && (moveFrom ? (
+          <div class="card">
+            <p style={{ marginTop: 0 }}>{moveFrom.to ? `Kiné déplacée au ${dayName(moveFrom.to)}.` : 'Pas de kiné ce jour-là cette semaine. Rien à rattraper.'}{moveFrom.swap ? ` Les séances maison des deux jours sont échangées.` : ''}</p>
+            <button class="small" onClick={() => update((d) => clearKineMove(d, sel))}>Remettre la kiné ce jour-là</button>
+          </div>
+        ) : moving ? (
+          <div class="card">
+            <p style={{ marginTop: 0 }}>Déplacer la kiné de ce {DAY_NAMES[wd].toLowerCase()} à :</p>
+            <div class="row">
+              {days.filter((d) => d !== sel && !kineOn(data, d)).map((d) => (
+                <button class="small" onClick={() => { update((x) => moveKine(x, sel, d, t)); setMoving(false); }}>{DAY_SHORT[days.indexOf(d)]} {fromISO(d).getDate()}</button>
+              ))}
+            </div>
+            <p />
+            <div class="row">
+              <button class="small" onClick={() => { update((x) => moveKine(x, sel, null, t)); setMoving(false); }}>Pas de kiné cette semaine</button>
+              <button class="ghost small" onClick={() => setMoving(false)}>Annuler</button>
+            </div>
+            <p class="muted">Jamais de haut du corps un jour de kiné. Si la kiné tombe sur une séance avec haut du corps, l’appli l’échange avec la séance de ce jour-ci quand c’est sûr ; sinon la séance perd simplement son haut du corps. Rien n’est rattrapé.</p>
+          </div>
+        ) : (
+          <div class="row" style={{ alignItems: 'center' }}>
+            <p class="muted" style={{ margin: 0, flex: 1 }}>Kiné ce jour-là : pas de bloc haut du corps.</p>
+            <button class="small" onClick={() => setMoving(true)}>Déplacer la kiné</button>
+          </div>
+        ))}
+        {arrived.map((m) => (
+          <div class="card">
+            <p style={{ marginTop: 0 }}>Kiné déplacée du {dayName(m.date)} : pas de bloc haut du corps ce jour-là.{m.swap ? ' Séance maison échangée avec celle de ce jour-là.' : ''}</p>
+            <button class="small" onClick={() => update((d) => clearKineMove(d, m.date))}>Remettre la kiné le {dayName(m.date)}</button>
+          </div>
+        ))}
         {p.clubDays.includes(wd) && kr.length === 0 && (clubSkipped(data, sel) ? (
           <div class="card">
             <p style={{ marginTop: 0 }}>Pas de {sportOf(p)} ce jour-là. Rien à rattraper : le reste de la semaine ne s’alourdit pas. {sel >= t ? 'Récupération active facultative ce jour-là, ou repos.' : ''}</p>

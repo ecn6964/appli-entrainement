@@ -2,9 +2,10 @@
 // programme.md §3 (structure), §4 (plan), §5-6 (intensité, périodisation), §10 (épaule).
 
 import { COOLDOWN, LIBRARY, RECOVERY, WARMUP } from './exercises';
-import { cycleWeek, weekday, weeksSince } from './dates';
+import { cycleWeek, DAY_NAMES, weekday, weeksSince } from './dates';
 import { agilityCap } from './levels';
 import { clubSkipped } from './club';
+import { kineMoveFrom, kineMovesTo, swappedWith } from './kine';
 import { sportOf } from './decision';
 import { PARAMS } from './params';
 import type {
@@ -48,9 +49,24 @@ export function plannedDayType(profile: Profile, date: ISODate): { type: DayType
   return { type: PARAMS.weekPlan[mode][weekday(date)], note };
 }
 
-/** Jour prévu en tenant compte d'une séance de club annulée (voir club.ts). */
-export function plannedDay(data: AppData, date: ISODate): { type: DayType; note?: string; clubSkipped?: boolean } {
+/** Jour prévu en tenant compte d'une séance de club annulée (voir club.ts) et des séances de kiné déplacées (voir kine.ts). */
+export function plannedDay(data: AppData, date: ISODate): { type: DayType; note?: string; clubSkipped?: boolean; swappedWith?: ISODate } {
+  const other = swappedWith(data, date);
+  if (other) {
+    const base = plannedDayType(data.profile!, other);
+    const day = DAY_NAMES[weekday(other)].toLowerCase();
+    const note = kineMoveFrom(data, date)
+      ? `Kiné déplacée au ${day} : la séance prévue ce ${day} a lieu aujourd’hui à la place.`
+      : `Kiné aujourd’hui (déplacée du ${day}) : séance échangée avec celle du ${day}, sans haut du corps aujourd’hui.`;
+    return { type: base.type, note: [base.note, note].filter(Boolean).join(' '), swappedWith: other };
+  }
   const base = plannedDayType(data.profile!, date);
+  const arrived = kineMovesTo(data, date);
+  if (arrived.length > 0 && (base.type === 'upper' || base.type === 'full')) {
+    const day = DAY_NAMES[weekday(arrived[0].date)].toLowerCase();
+    const note = `Kiné aujourd’hui (déplacée du ${day}) : pas de bloc haut du corps. Rien n’est rattrapé ailleurs dans la semaine.`;
+    return { ...base, note: [base.note, note].filter(Boolean).join(' ') };
+  }
   if (base.type === 'none' && clubSkipped(data, date)) {
     const note = [base.note, `Pas de ${sportOf(data.profile!)} aujourd’hui : récupération active facultative, ou repos. Rien à rattraper.`].filter(Boolean).join(' ');
     return { type: 'recovery', note, clubSkipped: true };
