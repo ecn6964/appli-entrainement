@@ -3,6 +3,7 @@ import { addDays, DAY_NAMES, diffDays, today, weekday, cycleWeek } from '../engi
 import { decideDay, readinessScore, sportOf, type ReadinessColor } from '../engine/decision';
 import { DAY_LABELS, generateSession, plannedDay } from '../engine/generate';
 import { clubExpected, setClubSkip } from '../engine/club';
+import { kineMoveFrom, kineOn } from '../engine/kine';
 import { backupReminderDue } from '../engine/backup';
 import { canTierUp } from '../engine/pain';
 import { PARAMS } from '../engine/params';
@@ -75,7 +76,9 @@ export function Today({ data, update, go, start }: {
           <p class="muted">Prévu aujourd’hui</p>
           <h2 style={{ marginTop: 0 }}>{DAY_LABELS[planned.type]}</h2>
           {planned.type === 'rest' && <p>Dimanche : repos complet, non négociable. C’est le seul jour vide de ta semaine.</p>}
-          {planned.type === 'none' && <p>Jour de kiné ou de {sportOf(p)} : pas de séance maison en plus.</p>}
+          {planned.type === 'none' && <p>{kineOn(data, date) || clubExpected(data, date) ? `Jour de kiné ou de ${sportOf(p)} : pas de séance maison en plus.` : 'Pas de séance maison prévue aujourd’hui. Rien à rattraper.'}</p>}
+          {planned.swappedWith && <p>{planned.note}</p>}
+          {(kineOn(data, date) || kineMoveFrom(data, date)) && <button class="ghost small" onClick={() => go('week')}>Kiné déplacée ? Voir la semaine</button>}
           {planned.clubSkipped && <p>Pas de {sportOf(p)} aujourd’hui. Rien à rattraper : 20 min de récupération active si tu en as envie, sinon repos. Les deux comptent.</p>}
           {planned.clubSkipped && <button class="ghost small" onClick={() => update((d) => setClubSkip(d, date, false))}>Finalement, la séance a lieu</button>}
         </div>

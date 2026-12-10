@@ -8,7 +8,7 @@ const STORE = 'kv';
 const KEY = 'data';
 
 export function emptyData(): AppData {
-  return { schemaVersion: SCHEMA_VERSION, tests: [], readiness: [], sessions: [], club: [], clubSkips: [], pains: [], rests: [] };
+  return { schemaVersion: SCHEMA_VERSION, tests: [], readiness: [], sessions: [], club: [], clubSkips: [], kineMoves: [], pains: [], rests: [] };
 }
 
 function open(): Promise<IDBDatabase> {
@@ -57,7 +57,7 @@ export async function requestPersistence(): Promise<boolean> {
   }
 }
 
-const ARRAYS = ['tests', 'readiness', 'sessions', 'club', 'clubSkips', 'pains', 'rests'] as const;
+const ARRAYS = ['tests', 'readiness', 'sessions', 'club', 'clubSkips', 'kineMoves', 'pains', 'rests'] as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function migrate(raw: unknown): AppData {
@@ -84,6 +84,7 @@ export function migrate(raw: unknown): AppData {
     sessions: d.sessions ?? [],
     club: d.club ?? [],
     clubSkips: d.clubSkips ?? [],
+    kineMoves: d.kineMoves ?? [],
     pains: d.pains ?? [],
     rests: d.rests ?? [],
     schemaVersion: SCHEMA_VERSION,

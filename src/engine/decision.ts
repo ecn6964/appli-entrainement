@@ -1,8 +1,9 @@
 // Décision du jour : questionnaire + sport en club + historique → s'entraîner, alléger, récupérer, se reposer.
 // programme.md §4 (placement), §7 (charge), §8 (questionnaire), §10 (épaule) ; règles de sécurité 3 à 6.
 
-import { addDays, diffDays, mondayOf, weekday } from './dates';
+import { addDays, diffDays, mondayOf } from './dates';
 import { clubExpected, clubSkipped } from './club';
+import { kineOn } from './kine';
 import { chronicWeeklyAverage, dayLoad, rollingWeekLoad } from './load';
 import { PARAMS } from './params';
 import type { AppData, DailyDecision, ISODate, Profile, Readiness, Verdict, Zone } from './types';
@@ -46,8 +47,7 @@ export function upperSessionsThisWeek(data: AppData, date: ISODate): number {
 /** Le bloc haut du corps est-il autorisé ce jour-là ? (programme.md §10) */
 export function upperAllowedOn(data: AppData, date: ISODate): { ok: boolean; why?: string } {
   const p = data.profile!;
-  const wd = weekday(date);
-  if (p.kineDays.includes(wd)) return { ok: false, why: 'jour de kiné : pas de bloc haut du corps' };
+  if (kineOn(data, date)) return { ok: false, why: 'jour de kiné : pas de bloc haut du corps' };
   const yesterday = addDays(date, -1);
   const clubYesterday = data.club.some((k) => k.date === yesterday) || clubExpected(data, yesterday);
   if (clubYesterday) return { ok: false, why: `lendemain de ${sportOf(p)} : pas de bloc haut du corps` };

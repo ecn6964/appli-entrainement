@@ -179,6 +179,16 @@ export interface ClubSkip {
   date: ISODate;
 }
 
+/** Séance de kiné habituelle déplacée (ou annulée) une semaine donnée. */
+export interface KineMove {
+  /** Date de la séance de kiné habituelle. */
+  date: ISODate;
+  /** Nouveau jour, dans la même semaine. Absent : séance annulée. */
+  to?: ISODate;
+  /** Les séances maison des deux jours ont été échangées (décidé à l'enregistrement). */
+  swap?: boolean;
+}
+
 export interface PainEvent {
   id: string;
   date: ISODate;
@@ -228,6 +238,8 @@ export interface AppData {
   club: ClubLog[];
   /** Séances de club prévues mais non réalisées. Absent dans les fichiers antérieurs. */
   clubSkips?: ClubSkip[];
+  /** Séances de kiné déplacées ou annulées. Absent dans les fichiers antérieurs. */
+  kineMoves?: KineMove[];
   pains: PainEvent[];
   rests: RestLog[];
   concussion?: ConcussionState;
