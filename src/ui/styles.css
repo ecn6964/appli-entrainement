@@ -97,3 +97,4 @@ td, th { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: lef
 .week button.day { font: inherit; color: var(--text); cursor: pointer; padding: 8px 2px; min-height: 120px; display: block; width: 100%; }
 .week .day.sel { background: var(--panel2); border-color: var(--info); border-width: 2px; }
 .week .pill { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.update-banner { margin: 12px 16px 0; }
