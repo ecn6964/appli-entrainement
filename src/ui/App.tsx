@@ -25,6 +25,13 @@ export function App() {
   const [live, setLive] = useState<{ session: GeneratedSession; decision: DailyDecision } | null>(null);
   const [result, setResult] = useState<PlayerResult | null>(null);
 
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => {
+    const on = () => setUpdateReady(true);
+    window.addEventListener('app-update-ready', on);
+    return () => window.removeEventListener('app-update-ready', on);
+  }, []);
+
   useEffect(() => {
     loadData().then(setData).catch((e) => setError(String(e)));
     requestPersistence();
@@ -42,7 +49,10 @@ export function App() {
 
   if (error) return <main><div class="card danger">{error}</div></main>;
   if (!data) return <main><p class="muted">Chargement…</p></main>;
-  if (!data.profile?.cycleStart) return <Onboarding data={data} update={update} replaceAll={replaceAll} />;
+  const updateBanner = updateReady && route !== 'player' && (
+    <div class="card ok update-banner"><div class="spread"><span>Nouvelle version de l’appli prête.</span><button class="small" onClick={() => location.reload()}>Recharger</button></div></div>
+  );
+  if (!data.profile?.cycleStart) return <>{updateBanner}<Onboarding data={data} update={update} replaceAll={replaceAll} /></>;
 
   let screen;
   switch (route) {
@@ -91,6 +101,7 @@ export function App() {
   const hideTabs = route === 'debrief' || route === 'stopped';
   return (
     <>
+      {updateBanner}
       {screen}
       {!hideTabs && <nav class="tabs">{tabs.map(([r, l]) => <button class={route === r ? 'on' : ''} onClick={() => go(r)}>{l}</button>)}</nav>}
     </>

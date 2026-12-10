@@ -64,7 +64,7 @@ export function migrate(raw: unknown): AppData {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Fichier illisible.');
   const d = raw as Partial<AppData>;
   if (typeof d.schemaVersion !== 'number') throw new Error('Ce fichier ne vient pas de l’appli (version absente).');
-  if (d.schemaVersion > SCHEMA_VERSION) throw new Error('Ce fichier vient d’une version plus récente de l’appli. Mets d’abord l’appli à jour sur cet appareil.');
+  if (d.schemaVersion > SCHEMA_VERSION) throw new Error('Ce fichier vient d’une version plus récente de l’appli. Mets d’abord l’appli à jour sur cet appareil : ferme-la complètement, rouvre-la, puis touche « Recharger » si proposé.');
   for (const k of ARRAYS) {
     const v = d[k];
     if (v == null) continue;
@@ -93,10 +93,11 @@ export function migrate(raw: unknown): AppData {
 /** Enveloppe du fichier d'export : identifie l'appli et la date d'export. */
 export const APP_ID = 'appli-entrainement';
 export const FILE_FORMAT = 1;
-export interface ExportFile { app: typeof APP_ID; format: number; exportedAt: string; data: AppData }
+export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
+export interface ExportFile { app: typeof APP_ID; format: number; exportedAt: string; appVersion?: string; data: AppData }
 
-export function exportJSON(data: AppData, exportedAt = new Date().toISOString()): string {
-  const file: ExportFile = { app: APP_ID, format: FILE_FORMAT, exportedAt, data };
+export function exportJSON(data: AppData, exportedAt = new Date().toISOString(), appVersion = APP_VERSION): string {
+  const file: ExportFile = { app: APP_ID, format: FILE_FORMAT, exportedAt, appVersion, data };
   return JSON.stringify(file, null, 2);
 }
 
@@ -104,23 +105,34 @@ export function exportFileName(date: string, time: string): string {
   return `entrainement-${date}-${time.replace(':', 'h')}.json`;
 }
 
-export interface Imported { data: AppData; exportedAt?: string }
+export interface Imported { data: AppData; exportedAt?: string; appVersion?: string }
+
+const NOT_OURS = 'Ce fichier ne contient pas de données de l’appli. Choisis le fichier « entrainement-….json » créé par Exporter.';
 
 export function importJSON(text: string): Imported {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text.replace(/^\uFEFF/, ''));
+    parsed = JSON.parse(text.replace(/^\uFEFF/, '').trim());
+    // Fichier transmis comme texte puis réenregistré : le JSON peut être encodé une seconde fois.
+    if (typeof parsed === 'string') parsed = JSON.parse(parsed);
   } catch {
-    throw new Error('Le fichier n’est pas un JSON valide.');
+    throw new Error('Le fichier n’est pas un JSON valide. Vérifie que c’est bien le fichier créé par Exporter, sans modification.');
   }
-  const p = parsed as Partial<ExportFile> | null;
-  if (p && typeof p === 'object' && 'app' in p) {
-    if (p.app !== APP_ID) throw new Error('Ce fichier ne vient pas de l’appli.');
-    if (typeof p.format !== 'number' || p.format > FILE_FORMAT) throw new Error('Ce fichier vient d’une version plus récente de l’appli. Mets d’abord l’appli à jour sur cet appareil.');
-    return { data: migrate(p.data), exportedAt: typeof p.exportedAt === 'string' ? p.exportedAt : undefined };
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(NOT_OURS);
+  const p = parsed as Partial<ExportFile> & { schemaVersion?: unknown };
+  // Enveloppe (depuis 2026-12-08) : reconnue à son contenu « data », même si l'identifiant a changé.
+  if ('data' in p && p.data && typeof p.data === 'object') {
+    if (p.app != null && p.app !== APP_ID) throw new Error(NOT_OURS);
+    if (typeof p.format === 'number' && p.format > FILE_FORMAT) throw new Error('Ce fichier vient d’une version plus récente de l’appli. Mets d’abord l’appli à jour sur cet appareil : ferme-la complètement, rouvre-la, puis touche « Recharger » si proposé.');
+    return {
+      data: migrate(p.data),
+      exportedAt: typeof p.exportedAt === 'string' ? p.exportedAt : undefined,
+      appVersion: typeof p.appVersion === 'string' ? p.appVersion : undefined,
+    };
   }
   // Ancien format (v0.1) : les données brutes, sans enveloppe.
-  return { data: migrate(parsed) };
+  if (typeof p.schemaVersion === 'number') return { data: migrate(parsed) };
+  throw new Error(NOT_OURS);
 }
 
 export interface Summary {

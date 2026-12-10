@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { today } from '../engine/dates';
 import type { AppData } from '../engine/types';
-import { clearUndo, exportFileName, exportJSON, importJSON, importWarnings, loadUndo, saveUndo, summarize, type Imported } from '../store/db';
+import { APP_VERSION, clearUndo, exportFileName, exportJSON, importJSON, importWarnings, loadUndo, saveUndo, summarize, type Imported } from '../store/db';
 import type { Update } from './common';
 
 const n = (k: number, word: string) => `${k} ${word}${k > 1 ? 's' : ''}`;
@@ -96,10 +96,11 @@ export function Backup({ data, update, replaceAll, importOnly = false }: { data:
       <div class="card">
         {importOnly ? <>
           <h3>Déjà utilisée sur un autre appareil ?</h3>
-          <p class="muted">Exporte tes données depuis l’autre appareil (Historique → Exporter → AirDrop ou Fichiers), puis importe le fichier ici.</p>
+          <p class="muted">Exporte tes données depuis l’autre appareil (Historique → Exporter → AirDrop ou Fichiers), puis importe le fichier ici. Version de l’appli : {APP_VERSION}.</p>
         </> : <>
         <h3>Sauvegarde et transfert</h3>
         <p class="muted">Tes données restent sur cet appareil. Pour les copier sur l’iPad ou les mettre à l’abri, exporte un fichier : AirDrop vers ton autre appareil, ou « Enregistrer dans Fichiers » (iCloud Drive). Le fichier contient tes données de santé : garde-le pour toi.{data.lastExport ? ` Dernier export : ${data.lastExport}.` : ' Aucun export pour l’instant.'}</p>
+        <p class="muted" style={{ fontSize: '.85rem' }}>Version de l’appli : {APP_VERSION}. Les deux appareils doivent avoir la même version, ou celui qui importe une plus récente.</p>
         </>}
         <div class="row">
           {!importOnly && <button class="primary" onClick={doExport}>Exporter</button>}
@@ -113,7 +114,7 @@ export function Backup({ data, update, replaceAll, importOnly = false }: { data:
           <div class={`card ${warnings.length ? 'warn' : ''}`}>
             <h3 style={{ marginTop: 0 }}>Contenu du fichier</h3>
             <ul>
-              <li>Exporté le {fmtExport(pending.exportedAt)}</li>
+              <li>Exporté le {fmtExport(pending.exportedAt)}{pending.appVersion ? ` (version ${pending.appVersion})` : ''}</li>
               <li>Profil : {s.hasProfile ? 'oui' : 'non'}</li>
               <li>{n(s.sessions, 'séance')}, {n(s.club, 'séance')} de club, {s.rests} repos</li>
               <li>{n(s.tests, 'test')}, {n(s.readiness, 'questionnaire')}</li>

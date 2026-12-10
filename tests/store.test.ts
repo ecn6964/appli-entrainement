@@ -17,6 +17,16 @@ describe('export / import (spec §6)', () => {
     const d = data({ club: [club('k1', '2027-01-06')] });
     expect(importJSON(JSON.stringify(d)).data).toEqual(d);
   });
+  it('enregistre la version de l’appli dans le fichier', () => {
+    expect(importJSON(exportJSON(data(), '2027-01-07T10:00:00.000Z', '2027-01-07.1000')).appVersion).toBe('2027-01-07.1000');
+  });
+  it('accepte une enveloppe sans identifiant et un JSON encodé deux fois', () => {
+    expect(importJSON(JSON.stringify({ format: 1, data: data() })).data.profile).toBeDefined();
+    expect(importJSON(JSON.stringify(exportJSON(data()))).data.profile).toBeDefined();
+  });
+  it('tolère des espaces autour du JSON', () => {
+    expect(importJSON('\n  ' + exportJSON(data()) + '\n\n').data.profile).toBeDefined();
+  });
   it('tolère un BOM en tête de fichier', () => {
     expect(importJSON('﻿' + exportJSON(data())).data.profile).toBeDefined();
   });
@@ -24,7 +34,7 @@ describe('export / import (spec §6)', () => {
     expect(() => importJSON('{"foo":1}')).toThrow();
     expect(() => importJSON('pas du json')).toThrow();
     expect(() => importJSON('[]')).toThrow();
-    expect(() => importJSON(JSON.stringify({ app: 'autre', format: 1, data: data() }))).toThrow(/ne vient pas/);
+    expect(() => importJSON(JSON.stringify({ app: 'autre', format: 1, data: data() }))).toThrow(/ne contient pas/);
     expect(() => importJSON(JSON.stringify({ ...data(), sessions: 'x' }))).toThrow(/liste/);
     expect(() => importJSON(JSON.stringify({ ...data(), club: [{ id: 'k' }] }))).toThrow(/date/);
   });
