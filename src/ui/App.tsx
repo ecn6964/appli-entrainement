@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { today } from '../engine/dates';
+import { addClubLog } from '../engine/club';
 import { applySession, previewChanges } from '../engine/outcome';
 import type { AppData, DailyDecision, GeneratedSession } from '../engine/types';
 import { loadData, requestPersistence, saveData } from '../store/db';
@@ -58,7 +59,7 @@ export function App() {
       break;
     case 'club':
       screen = <ClubForm onCancel={() => go('today')} onDone={(k) => {
-        update((d) => ({ ...d, club: [...d.club, k], concussion: k.headKnock ? { since: k.date, symptomsGone: false, medicalOk: false } : d.concussion }));
+        update((d) => addClubLog(d, k));
         go('today');
       }} />;
       break;
@@ -79,7 +80,7 @@ export function App() {
     case 'stopped':
       screen = <main><StopAdvice signal={result?.stoppedBySignal ?? ''} /><button class="big" onClick={() => { setLive(null); setResult(null); go('today'); }}>Retour</button></main>;
       break;
-    case 'week': screen = <Week data={data} />; break;
+    case 'week': screen = <Week data={data} update={update} />; break;
     case 'history': screen = <History data={data} update={update} replaceAll={replaceAll} />; break;
     case 'profile': screen = <ProfileScreen data={data} update={update} onLibrary={() => go('library')} />; break;
     case 'library': screen = <Library onBack={() => go('profile')} />; break;

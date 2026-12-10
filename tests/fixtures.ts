@@ -14,7 +14,7 @@ export function profile(over: Partial<Profile> = {}): Profile {
 
 export function data(over: Partial<AppData> = {}, p: Partial<Profile> = {}): AppData {
   return {
-    schemaVersion: 1, profile: profile(p), tests: [], readiness: [], sessions: [], club: [], pains: [], rests: [],
+    schemaVersion: 1, profile: profile(p), tests: [], readiness: [], sessions: [], club: [], clubSkips: [], pains: [], rests: [],
     levels: { knee: 3, hip: 3, push: 6, pull: 3, scap: 2, coreFront: 3, coreLat: 2, agility: 4, cardio: 3 },
     screening: { date: '2027-01-01', answers: [false], anyYes: false, medicalClearance: false },
     ...over,

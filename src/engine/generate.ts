@@ -4,6 +4,8 @@
 import { COOLDOWN, LIBRARY, RECOVERY, WARMUP } from './exercises';
 import { cycleWeek, weekday, weeksSince } from './dates';
 import { agilityCap } from './levels';
+import { clubSkipped } from './club';
+import { sportOf } from './decision';
 import { PARAMS } from './params';
 import type {
   AppData, Block, DailyDecision, DayType, Exercise, Family, GeneratedSession, ISODate, Intensity, Levels, PlannedItem, Profile, Zone,
@@ -44,6 +46,16 @@ export function plannedDayType(profile: Profile, date: ISODate): { type: DayType
     note = `Plan 3 + 1 jusqu’à la semaine ${PARAMS.minWeekFor4plus1} (récupération progressive).`;
   }
   return { type: PARAMS.weekPlan[mode][weekday(date)], note };
+}
+
+/** Jour prévu en tenant compte d'une séance de club annulée (voir club.ts). */
+export function plannedDay(data: AppData, date: ISODate): { type: DayType; note?: string; clubSkipped?: boolean } {
+  const base = plannedDayType(data.profile!, date);
+  if (base.type === 'none' && clubSkipped(data, date)) {
+    const note = [base.note, `Pas de ${sportOf(data.profile!)} aujourd’hui : récupération active facultative, ou repos. Rien à rattraper.`].filter(Boolean).join(' ');
+    return { type: 'recovery', note, clubSkipped: true };
+  }
+  return base;
 }
 
 export function intensityFor(week: number, verdict: DailyDecision['verdict']): Intensity {
@@ -157,7 +169,7 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
   const levels = data.levels ?? (PARAMS.defaultLevels as Levels);
   const week = cycleWeek(profile.cycleStart, date, PARAMS.cycle.lengthWeeks);
   const reasons = [...decision.reasons];
-  const planned = plannedDayType(profile, date);
+  const planned = plannedDay(data, date);
   if (planned.note) reasons.push(planned.note);
 
   if (decision.verdict === 'rest') return null;
@@ -165,7 +177,7 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
   const intensity = intensityFor(week, decision.verdict);
   if (intensity === 'recovery' || planned.type === 'recovery') {
     const blocks = [timeBlock('recovery', 'Récupération active', RECOVERY)];
-    if (planned.type === 'recovery' && decision.verdict !== 'recovery') reasons.push('Jour de récupération active prévu au plan.');
+    if (planned.type === 'recovery' && !planned.clubSkipped && decision.verdict !== 'recovery') reasons.push('Jour de récupération active prévu au plan.');
     return { date, dayType: 'recovery', intensity: 'recovery', week, blocks, estimatedMinutes: sessionMinutes(blocks), plannedRPE: PARAMS.session.plannedRPE.recovery, rir: 5, upper: false, reasons };
   }
   if (planned.type === 'rest' || planned.type === 'none') return null;

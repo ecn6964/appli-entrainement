@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { addDays, DAY_NAMES, diffDays, today, weekday, cycleWeek } from '../engine/dates';
 import { decideDay, readinessScore, sportOf, type ReadinessColor } from '../engine/decision';
-import { DAY_LABELS, generateSession, plannedDayType } from '../engine/generate';
+import { DAY_LABELS, generateSession, plannedDay } from '../engine/generate';
+import { clubExpected, setClubSkip } from '../engine/club';
 import { backupReminderDue } from '../engine/backup';
 import { canTierUp } from '../engine/pain';
 import { PARAMS } from '../engine/params';
@@ -24,7 +25,8 @@ export function Today({ data, update, go, start }: {
   const [showList, setShowList] = useState(false);
   const p = data.profile!;
   const date = today();
-  const planned = plannedDayType(p, date);
+  const planned = plannedDay(data, date);
+  const clubToday = clubExpected(data, date) && !data.club.some((k) => k.date === date);
   const r: Readiness | undefined = [...data.readiness].reverse().find((x) => x.date === date);
   const doneToday = data.sessions.filter((s) => s.date === date);
   const restedToday = data.rests.some((x) => x.date === date);
@@ -74,13 +76,17 @@ export function Today({ data, update, go, start }: {
           <h2 style={{ marginTop: 0 }}>{DAY_LABELS[planned.type]}</h2>
           {planned.type === 'rest' && <p>Dimanche : repos complet, non négociable. C’est le seul jour vide de ta semaine.</p>}
           {planned.type === 'none' && <p>Jour de kiné ou de {sportOf(p)} : pas de séance maison en plus.</p>}
+          {planned.clubSkipped && <p>Pas de {sportOf(p)} aujourd’hui. Rien à rattraper : 20 min de récupération active si tu en as envie, sinon repos. Les deux comptent.</p>}
+          {planned.clubSkipped && <button class="ghost small" onClick={() => update((d) => setClubSkip(d, date, false))}>Finalement, la séance a lieu</button>}
         </div>
         {!nothingPlanned && <button class="primary big" onClick={() => go('questionnaire')}>Commencer (questionnaire 20 s)</button>}
+        {planned.clubSkipped && <><p /><button class="big" onClick={() => update((d) => ({ ...d, rests: [...d.rests, { date, reason: `Pas de ${sportOf(p)}, repos choisi` }] }))}>Je me repose aujourd’hui</button></>}
         {nothingPlanned && (
           <button class="primary big" onClick={() => update((d) => ({ ...d, rests: [...d.rests, { date, reason: 'Jour de repos prévu' }] }))}>Je me repose aujourd’hui</button>
         )}
         <p />
         <button class="big" onClick={() => go('club')}>Saisir une séance de {sportOf(p)}</button>
+        {clubToday && <><p /><button class="ghost" onClick={() => update((d) => setClubSkip(d, date, true))}>Pas de {sportOf(p)} aujourd’hui</button></>}
         <p class="muted" style={{ marginTop: '16px' }}>Signaux d’arrêt immédiat : douleur dans la poitrine, essoufflement anormal, malaise, vertige, palpitations, douleur articulaire vive, engourdissement.</p>
       </main>
     );

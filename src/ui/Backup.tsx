@@ -1,5 +1,5 @@
 // Sauvegarde et transfert entre appareils : fichier JSON, partage natif iOS (AirDrop, Fichiers / iCloud Drive).
-// Aucun serveur : c'est Eric qui choisit où va le fichier (règle de sécurité 10).
+// Aucun serveur : c'est l'utilisateur qui choisit où va le fichier (règle de sécurité 10).
 import { useEffect, useState } from 'preact/hooks';
 import { today } from '../engine/dates';
 import type { AppData } from '../engine/types';
@@ -84,7 +84,7 @@ export function Backup({ data, update, replaceAll, importOnly = false }: { data:
   const doWipe = async () => {
     await saveUndo(data).catch(() => undefined);
     setUndo(data);
-    replaceAll({ schemaVersion: data.schemaVersion, tests: [], readiness: [], sessions: [], club: [], pains: [], rests: [] });
+    replaceAll({ schemaVersion: data.schemaVersion, tests: [], readiness: [], sessions: [], club: [], clubSkips: [], pains: [], rests: [] });
     setConfirmWipe(false);
   };
 

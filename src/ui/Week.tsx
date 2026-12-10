@@ -6,6 +6,8 @@ import { acwr, chronicWeeklyAverage, dayLoad, monotony } from '../engine/load';
 import { PARAMS } from '../engine/params';
 import { previewDay } from '../engine/preview';
 import type { AppData, Weekday } from '../engine/types';
+import { clubSkipped, setClubSkip } from '../engine/club';
+import type { Update } from './common';
 import { Figure } from './anim/Figure';
 
 const SHORT: Record<string, string> = { lower: 'Bas', upper: 'Haut', full: 'Complet', lowerLight: 'Jambes', recovery: 'Récup', rest: 'Repos', none: '—' };
@@ -17,7 +19,7 @@ function dateLabel(d: string) {
   return fromISO(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 }
 
-export function Week({ data }: { data: AppData }) {
+export function Week({ data, update }: { data: AppData; update: Update }) {
   const p = data.profile!;
   const t = today();
   const [offset, setOffset] = useState(0);
@@ -64,7 +66,9 @@ export function Week({ data }: { data: AppData }) {
               <small class="muted">{fromISO(d).getDate()}</small>
               <span class="pill">{SHORT[planned]}</span>
               {p.kineDays.includes(i as Weekday) && <span class="pill">Kiné</span>}
-              {p.clubDays.includes(i as Weekday) && k.length === 0 && <span class="pill club" style={{ opacity: 0.6 }}>Club</span>}
+              {p.clubDays.includes(i as Weekday) && k.length === 0 && (clubSkipped(data, d)
+                ? <span class="pill" style={{ textDecoration: 'line-through', opacity: 0.6 }}>Club</span>
+                : <span class="pill club" style={{ opacity: 0.6 }}>Club</span>)}
               {done.map((s) => <span class="pill home">✓ {s.actualMinutes}′</span>)}
               {k.map(() => <span class="pill club">Club ✓</span>)}
               {rest && <span class="pill rest">Repos ✓</span>}
@@ -76,7 +80,17 @@ export function Week({ data }: { data: AppData }) {
       <div class="card">
         <h2 style={{ marginTop: 0 }}>{DAY_NAMES[wd]} {dateLabel(sel)}</h2>
         {p.kineDays.includes(wd) && <p class="muted">Kiné ce jour-là : pas de bloc haut du corps.</p>}
-        {p.clubDays.includes(wd) && <p class="muted">{sportOf(p)} prévu : pas de séance maison en plus.</p>}
+        {p.clubDays.includes(wd) && kr.length === 0 && (clubSkipped(data, sel) ? (
+          <div class="card">
+            <p style={{ marginTop: 0 }}>Pas de {sportOf(p)} ce jour-là. Rien à rattraper : le reste de la semaine ne s’alourdit pas. {sel >= t ? 'Récupération active facultative ce jour-là, ou repos.' : ''}</p>
+            <button class="small" onClick={() => update((d) => setClubSkip(d, sel, false))}>Finalement, la séance a lieu</button>
+          </div>
+        ) : (
+          <div class="row" style={{ alignItems: 'center' }}>
+            <p class="muted" style={{ margin: 0, flex: 1 }}>{sportOf(p)} prévu : pas de séance maison en plus.</p>
+            <button class="small" onClick={() => update((d) => setClubSkip(d, sel, true))}>Pas de {sportOf(p)} ce jour-là</button>
+          </div>
+        ))}
 
         {sel < t && (
           <>

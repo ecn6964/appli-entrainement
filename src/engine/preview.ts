@@ -3,7 +3,7 @@
 
 import { decideDay } from './decision';
 import { cycleWeek } from './dates';
-import { generateSession, plannedDayType } from './generate';
+import { generateSession, plannedDay } from './generate';
 import { PARAMS } from './params';
 import type { AppData, DayType, GeneratedSession, ISODate, Readiness } from './types';
 
@@ -23,7 +23,7 @@ export interface DayPreview {
 
 export function previewDay(data: AppData, date: ISODate, todayISO: ISODate): DayPreview {
   const p = data.profile!;
-  const planned = plannedDayType(p, date).type;
+  const planned = plannedDay(data, date).type;
   const week = cycleWeek(p.cycleStart, date, PARAMS.cycle.lengthWeeks);
   const phase = PARAMS.cycle.deloadWeeks.includes(week) ? 'deload' : PARAMS.cycle.introWeeks.includes(week) ? 'intro' : 'normal';
   const real = date === todayISO ? [...data.readiness].reverse().find((r) => r.date === date) : undefined;
