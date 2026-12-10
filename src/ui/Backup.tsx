@@ -84,7 +84,7 @@ export function Backup({ data, update, replaceAll, importOnly = false }: { data:
   const doWipe = async () => {
     await saveUndo(data).catch(() => undefined);
     setUndo(data);
-    replaceAll({ schemaVersion: data.schemaVersion, tests: [], readiness: [], sessions: [], club: [], pains: [], rests: [] });
+    replaceAll({ schemaVersion: data.schemaVersion, tests: [], readiness: [], sessions: [], club: [], clubSkips: [], pains: [], rests: [] });
     setConfirmWipe(false);
   };
 

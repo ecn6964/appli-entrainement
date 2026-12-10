@@ -174,6 +174,11 @@ export interface ClubLog {
   headKnock: boolean;
 }
 
+/** Séance de club habituelle qui n'a pas eu lieu ce jour-là (rien à rattraper). */
+export interface ClubSkip {
+  date: ISODate;
+}
+
 export interface PainEvent {
   id: string;
   date: ISODate;
@@ -221,6 +226,8 @@ export interface AppData {
   readiness: Readiness[];
   sessions: SessionLog[];
   club: ClubLog[];
+  /** Séances de club prévues mais non réalisées. Absent dans les fichiers antérieurs. */
+  clubSkips?: ClubSkip[];
   pains: PainEvent[];
   rests: RestLog[];
   concussion?: ConcussionState;

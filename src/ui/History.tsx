@@ -10,6 +10,7 @@ export function History({ data, update, replaceAll }: { data: AppData; update: U
   const entries: Entry[] = [
     ...data.sessions.map((s) => ({ date: s.date, cls: 'home', text: `${DAY_LABELS[s.dayType]} · ${s.actualMinutes} min · effort ${s.rpe}/10${s.pain ? ` · douleur ${s.pain}/10` : ''}${s.stoppedBySignal ? ` · arrêt : ${s.stoppedBySignal}` : ''}${s.note ? ` · « ${s.note} »` : ''}` })),
     ...data.club.map((k) => ({ date: k.date, cls: 'club', text: `${sportOf(data.profile!)} · ${k.minutes} min · effort ${k.rpe}/10${k.sparring ? ' · sparring' : ''}${k.headKnock ? ' · coup à la tête' : ''}` })),
+    ...(data.clubSkips ?? []).map((x) => ({ date: x.date, cls: 'rest', text: `Pas de ${sportOf(data.profile!)} · rien à rattraper` })),
     ...data.rests.map((r) => ({ date: r.date, cls: 'rest', text: `Repos ✓ · ${r.reason}` })),
   ].sort((a, b) => (a.date < b.date ? 1 : -1));
 

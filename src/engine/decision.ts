@@ -2,6 +2,7 @@
 // programme.md §4 (placement), §7 (charge), §8 (questionnaire), §10 (épaule) ; règles de sécurité 3 à 6.
 
 import { addDays, diffDays, mondayOf, weekday } from './dates';
+import { clubExpected, clubSkipped } from './club';
 import { chronicWeeklyAverage, dayLoad, rollingWeekLoad } from './load';
 import { PARAMS } from './params';
 import type { AppData, DailyDecision, ISODate, Profile, Readiness, Verdict, Zone } from './types';
@@ -48,7 +49,7 @@ export function upperAllowedOn(data: AppData, date: ISODate): { ok: boolean; why
   const wd = weekday(date);
   if (p.kineDays.includes(wd)) return { ok: false, why: 'jour de kiné : pas de bloc haut du corps' };
   const yesterday = addDays(date, -1);
-  const clubYesterday = data.club.some((k) => k.date === yesterday) || p.clubDays.includes(weekday(yesterday));
+  const clubYesterday = data.club.some((k) => k.date === yesterday) || clubExpected(data, yesterday);
   if (clubYesterday) return { ok: false, why: `lendemain de ${sportOf(p)} : pas de bloc haut du corps` };
   if (upperSessionsThisWeek(data, date) >= PARAMS.shoulder.maxUpperSessionsPerWeek)
     return { ok: false, why: `déjà ${PARAMS.shoulder.maxUpperSessionsPerWeek} séances haut du corps cette semaine` };
@@ -156,6 +157,9 @@ export function decideDay(data: AppData, date: ISODate, r: Readiness, plannedLoa
   // Épaule : placement
   const up = upperAllowedOn(data, date);
   const allowUpper = up.ok && !SHOULDERS.some((z) => excluded.has(z)) && verdict !== 'recovery' && verdict !== 'rest';
+
+  // Séance de club annulée : la récupération proposée à la place reste facultative
+  if (clubSkipped(data, date)) offerRest = true;
 
   if (verdict === 'rest') offerRest = true;
   return { verdict, reasons, excludedZones: [...excluded], allowUpper, noHighIntensity: noHigh, noHeadRisk, offerRest, referral, tierDown };
