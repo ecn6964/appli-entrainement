@@ -1,5 +1,5 @@
 // Sauvegarde et transfert entre appareils : fichier JSON, partage natif iOS (AirDrop, Fichiers / iCloud Drive).
-// Aucun serveur : c'est Eric qui choisit où va le fichier (règle de sécurité 10).
+// Aucun serveur : c'est l'utilisateur qui choisit où va le fichier (règle de sécurité 10).
 import { useEffect, useState } from 'preact/hooks';
 import { today } from '../engine/dates';
 import type { AppData } from '../engine/types';
