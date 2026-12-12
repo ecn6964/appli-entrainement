@@ -3,7 +3,7 @@
 import { byId } from './exercises';
 import { effectiveLevel } from './generate';
 import { progressAfterSession, resetAfterRegression } from './progress';
-import { cycleWeek } from './dates';
+import { weeksSince } from './dates';
 import { regressionsAfterSession } from './pain';
 import { PARAMS } from './params';
 import type { AppData, Exercise, Family, GeneratedSession, ISODate, Levels, PainEvent, SessionLog, Zone } from './types';
@@ -25,7 +25,7 @@ export interface SessionOutcome {
 /** Niveau maximal permis aujourd'hui pour une famille (palier de l'épaule, sol, espace). */
 function ceilingFor(data: AppData, date: ISODate) {
   const all6 = { knee: 6, hip: 6, push: 6, pull: 6, scap: 6, coreFront: 6, coreLat: 6, agility: 6, cardio: 6 } as Levels;
-  const week = cycleWeek(data.profile!.cycleStart, date, PARAMS.cycle.lengthWeeks);
+  const week = weeksSince(data.profile!.cycleStart, date);
   return (f: Family) => effectiveLevel(f, { profile: data.profile!, levels: all6, excluded: new Set(), noHeadRisk: false }, week);
 }
 

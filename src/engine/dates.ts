@@ -56,3 +56,8 @@ export const DAY_SHORT = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 export function frDate(s: ISODate): string {
   return fromISO(s).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 }
+
+/** Semaines d'introduction : seulement au tout premier cycle (décision du 2026-12-12), pas à chaque reprise de cycle. */
+export function isIntroWeek(cycleStart: ISODate | undefined, s: ISODate, introWeeks: number[]): boolean {
+  return introWeeks.includes(weeksSince(cycleStart, s));
+}
