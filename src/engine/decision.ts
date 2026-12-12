@@ -1,7 +1,7 @@
 // Décision du jour : questionnaire + sport en club + historique → s'entraîner, alléger, récupérer, se reposer.
 // programme.md §4 (placement), §7 (charge), §8 (questionnaire), §10 (épaule) ; règles de sécurité 3 à 6.
 
-import { addDays, diffDays, mondayOf } from './dates';
+import { addDays, diffDays, frDate, mondayOf } from './dates';
 import { clubExpected, clubSkipped } from './club';
 import { kineOn } from './kine';
 import { chronicWeeklyAverage, dayLoad, rollingWeekLoad } from './load';
@@ -31,6 +31,12 @@ export function readinessScore(r: Readiness, refHR?: number): { total: number; c
   if (total > p.greenMax || items.includes(4))
     return { total, color: 'orange', why: items.includes(4) ? 'un item du questionnaire à 4/5' : `score de forme ${total}/25` };
   return { total, color: 'green', why: `score de forme ${total}/25` };
+}
+
+/** Séance arrêtée par un signal d'alerte, reprise pas encore validée (règles 1 et 2). */
+export function stopLockActive(data: AppData): boolean {
+  const l = data.stopLock;
+  return !!l && !(l.symptomsGone && l.medicalOk);
 }
 
 export function concussionActive(data: AppData): boolean {
@@ -66,6 +72,12 @@ export function decideDay(data: AppData, date: ISODate, r: Readiness, plannedLoa
   let offerRest = false;
   let referral: string | undefined;
   let tierDown = false;
+
+  // Signal d'alerte lors d'une séance précédente (règles 1 et 2) : aucune séance avant la validation de la reprise
+  if (stopLockActive(data)) {
+    verdict = 'rest';
+    reasons.push(`Séance arrêtée le ${frDate(data.stopLock!.since)} (« ${data.stopLock!.signal} ») : pas d’entraînement tant que les symptômes n’ont pas disparu et qu’un professionnel de santé n’a pas validé la reprise.`);
+  }
 
   // Maladie (règle 5)
   if (r.illness === 'belowNeck') {
@@ -119,6 +131,15 @@ export function decideDay(data: AppData, date: ISODate, r: Readiness, plannedLoa
       referral = `La douleur « ${zoneLabel(ev.zone)} » dure depuis plus de 72 h : arrête les exercices qui la sollicitent et consulte un médecin ou ton kiné (règle de sécurité 1).`;
       excluded.add(ev.zone);
     }
+  }
+
+  // Épaule en reprise ce matin (seuil du kiné : strictement moins de 3/10)
+  const shoulderZoneHurts = r.painZone != null && SHOULDERS.includes(r.painZone) && r.pain >= PARAMS.readiness.painZoneThreshold;
+  if ((r.shoulderPain ?? 0) >= PARAMS.pain.upperStopAt || shoulderZoneHurts) {
+    SHOULDERS.forEach((z) => excluded.add(z));
+    reasons.push(r.shoulderPain != null && r.shoulderPain >= PARAMS.pain.upperStopAt
+      ? `Épaule à ${r.shoulderPain}/10 ce matin (seuil du kiné : moins de 3) : pas de haut du corps aujourd’hui.`
+      : `Douleur à l’épaule ce matin (${r.pain}/5) : pas de haut du corps aujourd’hui.`);
   }
 
   // Épaule : douleur du lendemain (§10)

@@ -181,7 +181,7 @@ export function Player({ session, data, decision, onFinish }: {
       <div class="top">
         <button class="small" onClick={() => openModal('quit')}>Terminer</button>
         <button class="small" aria-pressed={voice} aria-label={voice ? 'Couper la voix' : 'Activer la voix'} onClick={() => { setVoiceOn(!voice); setVoice(!voice); }}>{voice ? '🔊 Voix' : '🔇 Voix'}</button>
-        <button class="danger small" onClick={() => openModal('signal')}>Signal d’alerte</button>
+        <button class="danger signal-action" onClick={() => openModal('signal')}>Signal d’alerte</button>
       </div>
       <div class="blockline">{step.blockTitle}{step.round ? ` · tour ${step.round}/${step.rounds}` : ''}</div>
       <div class="progress"><div style={{ width: `${progress}%` }} /></div>

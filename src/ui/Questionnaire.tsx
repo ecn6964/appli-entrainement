@@ -2,6 +2,8 @@ import { useState } from 'preact/hooks';
 import { addDays, today } from '../engine/dates';
 import type { AppData, Illness, Readiness, Zone } from '../engine/types';
 import { Check, Choices, NumberField, ZonePicker } from './common';
+import { plannedDay } from '../engine/generate';
+import { ZONE_LABELS } from '../engine/decision';
 
 const ITEMS: { key: 'sleep' | 'fatigue' | 'soreness' | 'stress' | 'pain'; label: string; hint: string }[] = [
   { key: 'sleep', label: 'Sommeil', hint: '1 excellent · 5 très mauvais' },
@@ -15,11 +17,15 @@ export function Questionnaire({ data, onDone, onCancel }: { data: AppData; onDon
   const [v, setV] = useState<Partial<Readiness>>({ illness: 'none' });
   const yesterday = addDays(today(), -1);
   const askShoulder = data.sessions.some((s) => s.date === yesterday && s.upper);
-  const complete = ITEMS.every((i) => v[i.key] != null) && (!askShoulder || v.shoulderBackToBaseline != null) && (!(v.pain! >= 3) || v.painZone);
+  // Épaule en reprise : douleur du matin sur l'échelle du kiné (0-10), les jours prévus avec haut du corps
+  const rehab = data.profile?.rehabShoulder;
+  const plannedType = data.profile ? plannedDay(data, today()).type : 'none';
+  const askShoulderPain = !!rehab && (plannedType === 'upper' || plannedType === 'full');
+  const complete = ITEMS.every((i) => v[i.key] != null) && (!askShoulder || v.shoulderBackToBaseline != null) && (!askShoulderPain || v.shoulderPain != null) && (!(v.pain! >= 3) || v.painZone);
   return (
     <main>
       <h1>Comment tu te sens ?</h1>
-      <p class="muted">Juste avant la séance. 5 taps, moins de 20 s.</p>
+      <p class="muted">Juste avant la séance. {askShoulderPain ? '6' : '5'} taps, moins de 20 s.</p>
       {ITEMS.map((i) => (
         <div class="card" style={{ padding: '12px' }}>
           <div class="spread"><b>{i.label}</b><small>{i.hint}</small></div>
@@ -36,6 +42,13 @@ export function Questionnaire({ data, onDone, onCancel }: { data: AppData; onDon
             <button class={v.shoulderBackToBaseline === true ? 'on' : ''} onClick={() => setV({ ...v, shoulderBackToBaseline: true })}>Comme d’habitude</button>
             <button class={v.shoulderBackToBaseline === false ? 'on' : ''} onClick={() => setV({ ...v, shoulderBackToBaseline: false })}>Plus douloureuse</button>
           </div>
+        </div>
+      )}
+      {askShoulderPain && (
+        <div class="card" style={{ padding: '12px' }}>
+          <div class="spread"><b>Ton {ZONE_LABELS[rehab!]} ce matin</b><small>0 aucune · 10 maximale</small></div>
+          <Choices cls="c11" values={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]} value={v.shoulderPain} onChange={(n) => setV({ ...v, shoulderPain: n })} />
+          {(v.shoulderPain ?? 0) >= 3 && <p class="muted" style={{ marginBottom: 0 }}>3 ou plus : pas de haut du corps aujourd’hui (seuil de ton kiné).</p>}
         </div>
       )}
       <div class="card" style={{ padding: '12px' }}>

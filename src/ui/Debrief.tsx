@@ -4,11 +4,12 @@ import { Choices, ZonePicker } from './common';
 
 export interface DebriefResult { rpe: number; pain: number; painZone?: Zone; note?: string }
 
-export function Debrief({ minutes, changes, onDone }: { minutes: number; changes: string[]; onDone: (r: DebriefResult) => void }) {
+export function Debrief({ minutes, changesFor, onDone }: { minutes: number; changesFor: (r: DebriefResult) => string[]; onDone: (r: DebriefResult) => void }) {
   const [rpe, setRpe] = useState<number | undefined>();
   const [pain, setPain] = useState<number>(0);
   const [zone, setZone] = useState<Zone | undefined>();
   const [note, setNote] = useState('');
+  const changes = rpe == null ? [] : changesFor({ rpe, pain, painZone: pain > 0 ? zone : undefined });
   return (
     <main>
       <h1>Bilan</h1>
@@ -24,7 +25,7 @@ export function Debrief({ minutes, changes, onDone }: { minutes: number; changes
         {pain > 0 && <><label>Où ?</label><ZonePicker value={zone} onChange={setZone} /></>}
         {pain > 5 && <p class="muted">Douleur élevée : si elle est vive, articulaire, irradiante ou dure plus de 72 h, consulte un médecin ou ton kiné.</p>}
       </div>
-      {changes.length > 0 && <div class="card warn"><b>Ajustements pour les prochaines séances</b><ul class="reasons">{changes.map((c) => <li>{c}</li>)}</ul></div>}
+      {changes.length > 0 && <div class="card"><b>Ajustements pour les prochaines séances</b><ul class="reasons">{changes.map((c) => <li>{c}</li>)}</ul></div>}
       <div class="card">
         <label>Note (facultatif)</label>
         <input type="text" value={note} onInput={(e) => setNote((e.target as HTMLInputElement).value)} />

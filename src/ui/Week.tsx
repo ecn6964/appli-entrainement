@@ -4,6 +4,7 @@ import { sportOf } from '../engine/decision';
 import { DAY_LABELS } from '../engine/generate';
 import { acwr, chronicWeeklyAverage, dayLoad, monotony } from '../engine/load';
 import { PARAMS } from '../engine/params';
+import { activeDeload } from '../engine/deload';
 import { previewDay } from '../engine/preview';
 import type { AppData, Weekday } from '../engine/types';
 import { clubSkipped, setClubSkip } from '../engine/club';
@@ -31,7 +32,9 @@ export function Week({ data, update }: { data: AppData; update: Update }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const sun = addDays(mon, 6);
   const cw = cycleWeek(p.cycleStart, mon);
-  const phase = PARAMS.cycle.deloadWeeks.includes(cw) ? 'Décharge' : PARAMS.cycle.introWeeks.includes(cw) ? 'Introduction' : null;
+  const phase = PARAMS.cycle.deloadWeeks.includes(cw) ? 'Décharge'
+    : Array.from({ length: 7 }, (_, i) => addDays(mon, i)).some((d) => activeDeload(data, d)) ? 'Décharge anticipée'
+    : PARAMS.cycle.introWeeks.includes(cw) ? 'Introduction' : null;
   const sel = days.includes(selected) ? selected : days[0];
   const pv = previewDay(data, sel, t);
   const ses = data.sessions.filter((s) => s.date === sel);
