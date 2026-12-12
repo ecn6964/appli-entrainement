@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { today } from '../engine/dates';
 import { addClubLog } from '../engine/club';
 import { applySession, previewChanges } from '../engine/outcome';
+import { maybeTriggerDeload } from '../engine/deload';
 import type { AppData, DailyDecision, GeneratedSession } from '../engine/types';
 import { loadData, requestPersistence, saveData } from '../store/db';
 import { StopAdvice, uid, unlockAudio } from './common';
@@ -62,7 +63,7 @@ export function App() {
           let profile = d.profile!;
           if (r.shoulderBackToBaseline === false && profile.shoulderTier > 1)
             profile = { ...profile, shoulderTier: profile.shoulderTier - 1, shoulderTierChangedOn: today() };
-          return { ...d, profile, readiness: [...d.readiness, r] };
+          return maybeTriggerDeload({ ...d, profile, readiness: [...d.readiness, r] }, r.date);
         });
         go('today');
       }} />;
@@ -82,7 +83,7 @@ export function App() {
         } else go('debrief');
       }} />;
     case 'debrief':
-      screen = <Debrief minutes={result!.actualMinutes} changes={previewChanges(data, result!)} onDone={(b) => {
+      screen = <Debrief minutes={result!.actualMinutes} changesFor={(b) => previewChanges(data, live!.session, { ...result!, ...b }, today())} onDone={(b) => {
         update((d) => applySession(d, live!.session, { ...result!, ...b }, uid(), today()));
         setLive(null); setResult(null); go('today');
       }} />;

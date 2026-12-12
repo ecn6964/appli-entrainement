@@ -2,11 +2,13 @@
 // programme.md §3 (structure), §4 (plan), §5-6 (intensité, périodisation), §10 (épaule).
 
 import { COOLDOWN, LIBRARY, RECOVERY, WARMUP } from './exercises';
-import { cycleWeek, DAY_NAMES, weekday, weeksSince } from './dates';
+import { cycleWeek, DAY_NAMES, frDate, weekday, weeksSince } from './dates';
 import { agilityCap } from './levels';
 import { clubSkipped } from './club';
 import { kineMoveFrom, kineMovesTo, swappedWith } from './kine';
 import { sportOf } from './decision';
+import { activeDeload } from './deload';
+import { stepOf, targetFor } from './progress';
 import { PARAMS } from './params';
 import type {
   AppData, Block, DailyDecision, DayType, Exercise, Family, GeneratedSession, ISODate, Intensity, Levels, PlannedItem, Profile, Zone,
@@ -74,9 +76,9 @@ export function plannedDay(data: AppData, date: ISODate): { type: DayType; note?
   return base;
 }
 
-export function intensityFor(week: number, verdict: DailyDecision['verdict']): Intensity {
+export function intensityFor(week: number, verdict: DailyDecision['verdict'], earlyDeload = false): Intensity {
   if (verdict === 'recovery' || verdict === 'rest') return 'recovery';
-  if (PARAMS.cycle.deloadWeeks.includes(week)) return 'deload';
+  if (PARAMS.cycle.deloadWeeks.includes(week) || earlyDeload) return 'deload';
   if (verdict === 'light') return 'light';
   if (PARAMS.cycle.introWeeks.includes(week)) return 'intro';
   return 'normal';
@@ -128,15 +130,6 @@ export function resolve(family: Family, track: 'bi' | 'uni' | undefined, level: 
   return fallback ?? null;
 }
 
-function repsTarget(e: Exercise, intensity: Intensity): number {
-  if (e.mode === 'time') {
-    const s = e.seconds ?? 30;
-    return intensity === 'deload' ? Math.round(s * 0.75) : s;
-  }
-  const [lo, hi] = e.reps ?? [8, 12];
-  if (intensity === 'normal') return Math.round((lo + hi) / 2);
-  return lo;
-}
 
 export function itemSeconds(it: PlannedItem): number {
   const e = it.exercise;
@@ -190,7 +183,8 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
 
   if (decision.verdict === 'rest') return null;
 
-  const intensity = intensityFor(week, decision.verdict);
+  const early = activeDeload(data, date);
+  const intensity = intensityFor(week, decision.verdict, !!early);
   if (intensity === 'recovery' || planned.type === 'recovery') {
     const blocks = [timeBlock('recovery', 'Récupération active', RECOVERY)];
     if (planned.type === 'recovery' && !planned.clubSkipped && decision.verdict !== 'recovery') reasons.push('Jour de récupération active prévu au plan.');
@@ -210,7 +204,9 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
       reasons.push('Bloc haut du corps retiré aujourd’hui (épaule ménagée ou placement dans la semaine).');
     }
   }
-  if (intensity === 'deload') reasons.push(`Semaine ${week} : semaine de décharge prévue (volume réduit d’environ 45 %, pas de nouvel exercice).`);
+  if (intensity === 'deload') reasons.push(PARAMS.cycle.deloadWeeks.includes(week)
+    ? `Semaine ${week} : semaine de décharge prévue (volume réduit d’environ 45 %, pas de nouvel exercice).`
+    : `Décharge anticipée jusqu’au ${frDate(early!.end)} inclus (${early!.reasons.join(' ; ')}) : volume réduit d’environ 45 %, pas de nouvel exercice.`);
   if (intensity === 'intro') reasons.push(`Semaine ${week} : introduction, 3 répétitions en réserve sur chaque série.`);
 
   const ctx: Ctx = { profile, levels, excluded: new Set(decision.excludedZones), noHeadRisk: decision.noHeadRisk };
@@ -229,7 +225,7 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
       const e = resolve(s.family, s.track, lvl, ctx);
       if (!e) continue;
       if (out.some((o) => o.exercise.id === e.id)) continue;
-      out.push({ exercise: e, target: repsTarget(e, intensity), maxRounds: s.family === 'push' ? pushRounds : rounds, heavy: s.heavy });
+      out.push({ exercise: e, target: targetFor(e, intensity, stepOf(data, s.family)), maxRounds: s.family === 'push' ? pushRounds : rounds, heavy: s.heavy });
     }
     return out;
   };
@@ -278,9 +274,20 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
   }
   blocks.push(timeBlock('cooldown', 'Retour au calme', cd));
 
-  if (sessionMinutes(blocks) > S.maxMinutes && blockB.rounds > 1) {
-    blockB.rounds -= 1;
-    blockB.items.forEach((i) => (i.maxRounds = Math.min(i.maxRounds, blockB.rounds)));
+  // Trop long (la progression allonge les séries) : on retire, dans l'ordre, un tour du bloc B,
+  // des étirements de fin au-delà du minimum, une minute de récupération, puis un tour du bloc A.
+  const cdBlock = blocks[blocks.length - 1];
+  const minCd = 2;
+  for (let guard = 0; guard < 12 && sessionMinutes(blocks) > S.maxMinutes; guard++) {
+    if (blockB.rounds > 2 || (blockB.rounds > 1 && guard === 0)) {
+      blockB.rounds -= 1;
+      blockB.items.forEach((i) => (i.maxRounds = Math.min(i.maxRounds, blockB.rounds)));
+    } else if (cdBlock.items.length > minCd) cdBlock.items.pop();
+    else if (recup.items[0].target > 60) recup.items[0].target = 60;
+    else if (blockA.rounds > 2) {
+      blockA.rounds -= 1;
+      blockA.items.forEach((i) => (i.maxRounds = Math.min(i.maxRounds, blockA.rounds)));
+    } else break;
   }
   blocks = blocks.filter((b) => b.items.length > 0);
 

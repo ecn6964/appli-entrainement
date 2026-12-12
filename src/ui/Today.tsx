@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
-import { addDays, DAY_NAMES, diffDays, today, weekday, cycleWeek } from '../engine/dates';
-import { decideDay, readinessScore, sportOf, type ReadinessColor } from '../engine/decision';
+import { addDays, DAY_NAMES, diffDays, frDate, today, weekday, cycleWeek } from '../engine/dates';
+import { decideDay, readinessScore, sportOf, stopLockActive, type ReadinessColor } from '../engine/decision';
+import { activeDeload, cancelDeload } from '../engine/deload';
 import { DAY_LABELS, generateSession, plannedDay } from '../engine/generate';
 import { clubExpected, setClubSkip } from '../engine/club';
 import { kineMoveFrom, kineOn } from '../engine/kine';
@@ -8,7 +9,7 @@ import { backupReminderDue } from '../engine/backup';
 import { canTierUp } from '../engine/pain';
 import { PARAMS } from '../engine/params';
 import type { AppData, DailyDecision, GeneratedSession, Readiness } from '../engine/types';
-import type { Update } from './common';
+import { Check, type Update } from './common';
 
 const INTENSITY_LABEL: Record<string, string> = { normal: 'Normale', intro: 'Introduction', light: 'Allégée', deload: 'Décharge', recovery: 'Récupération' };
 
@@ -24,6 +25,7 @@ export function Today({ data, update, go, start }: {
   start: (s: GeneratedSession, d: DailyDecision) => void;
 }) {
   const [showList, setShowList] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const p = data.profile!;
   const date = today();
   const planned = plannedDay(data, date);
@@ -40,6 +42,29 @@ export function Today({ data, update, go, start }: {
     banners.push(<div class="card"><p style={{ marginTop: 0 }}>{data.lastExport ? `Dernière sauvegarde le ${data.lastExport}.` : 'Tes données ne sont que sur cet appareil.'} Une copie prend 10 secondes.</p><div class="row"><button class="small" onClick={() => update((d) => ({ ...d, backupReminderAfter: addDays(date, PARAMS.exportSnoozeDays) }))}>Plus tard</button><button class="small" onClick={() => go('history')}>Sauvegarder</button></div></div>);
   if (data.concussion && !(data.concussion.symptomsGone && data.concussion.medicalOk))
     banners.push(<div class="card danger">Coup à la tête signalé le {data.concussion.since} : intensité modérée seulement. Lève cette restriction dans Profil quand les symptômes ont disparu et qu’un médecin a validé la reprise.</div>);
+  const lock = data.stopLock;
+  const locked = stopLockActive(data);
+  if (lock && locked) {
+    const joint = /articulaire/.test(lock.signal);
+    banners.push(<div class="card danger">
+      <b>Séance arrêtée {lock.since === date ? 'aujourd’hui' : `le ${frDate(lock.since)}`} : {lock.signal}</b>
+      <p>Pas d’entraînement tant que les symptômes n’ont pas disparu et qu’{joint ? 'un médecin ou ton kiné' : 'un médecin'} n’a pas validé la reprise. Se reposer en attendant, c’est la bonne décision.</p>
+      <Check checked={lock.symptomsGone} onChange={(v) => update((d) => ({ ...d, stopLock: { ...lock, symptomsGone: v } }))}>Plus aucun symptôme</Check>
+      <Check checked={lock.medicalOk} onChange={(v) => update((d) => ({ ...d, stopLock: { ...lock, medicalOk: v } }))}>{joint ? 'Un médecin ou mon kiné a validé la reprise' : 'Un médecin a validé la reprise'}</Check>
+    </div>);
+  } else if (lock && !locked) {
+    banners.push(<div class="card ok"><div class="spread"><span>Reprise validée après l’arrêt du {frDate(lock.since)}. Reprends en douceur : si le symptôme revient, arrête-toi.</span><button class="small" onClick={() => update((d) => ({ ...d, stopLock: undefined }))}>OK</button></div></div>);
+  }
+  const deload = activeDeload(data, date);
+  if (deload) {
+    banners.push(<div class="card warn">
+      <b>Décharge anticipée jusqu’au {frDate(deload.end)} inclus</b>
+      <p style={{ margin: '6px 0' }}>Ton corps envoie plusieurs signaux de fatigue : {deload.reasons.join(' ; ')}. Pendant 7 jours : volume réduit d’environ 45 %, pas de nouvel exercice. Le repos fait partie de la progression.</p>
+      {!confirmCancel
+        ? <button class="ghost small" onClick={() => setConfirmCancel(true)}>Annuler la décharge</button>
+        : <div><p style={{ margin: '6px 0' }}>Sûr ? Les signaux de fatigue restent là.</p><div class="row"><button class="small" onClick={() => setConfirmCancel(false)}>Garder la décharge</button><button class="small" onClick={() => { update((d) => cancelDeload(d, deload, date)); setConfirmCancel(false); }}>Confirmer l’annulation</button></div></div>}
+    </div>);
+  }
   const upperPains = data.sessions.filter((s) => s.upper).map((s) => ({ date: s.date, pain: s.painZone === 'epaule_droite' || s.painZone === 'epaule_gauche' || s.painZone == null ? s.pain : 0 }));
   if (canTierUp(p.shoulderTier, upperPains, p.shoulderTierChangedOn ?? p.cycleStart, date, diffDays))
     banners.push(<div class="card ok"><div class="spread"><span>2 semaines sans douleur ≥ 3 à l’épaule : tu peux passer au palier {p.shoulderTier + 1} (montre-le d’abord à ton kiné).</span><button class="small" onClick={() => update((d) => ({ ...d, profile: { ...d.profile!, shoulderTier: d.profile!.shoulderTier + 1, shoulderTierChangedOn: date } }))}>Monter</button></div></div>);
@@ -53,6 +78,19 @@ export function Today({ data, update, go, start }: {
       {banners}
     </>
   );
+
+  const stoppedToday = doneToday.find((s) => s.stoppedBySignal);
+  if (stoppedToday) {
+    return (
+      <main>
+        {header}
+        <div class="card">
+          <h2>Séance arrêtée</h2>
+          <p>Tu as bien fait de t’arrêter. Repose-toi. Si le symptôme revient ou ne passe pas, appelle le 15 ou le 112.</p>
+        </div>
+      </main>
+    );
+  }
 
   if (doneToday.length > 0 || restedToday) {
     return (
@@ -82,7 +120,8 @@ export function Today({ data, update, go, start }: {
           {planned.clubSkipped && <p>Pas de {sportOf(p)} aujourd’hui. Rien à rattraper : 20 min de récupération active si tu en as envie, sinon repos. Les deux comptent.</p>}
           {planned.clubSkipped && <button class="ghost small" onClick={() => update((d) => setClubSkip(d, date, false))}>Finalement, la séance a lieu</button>}
         </div>
-        {!nothingPlanned && <button class="primary big" onClick={() => go('questionnaire')}>Commencer (questionnaire 20 s)</button>}
+        {!nothingPlanned && !locked && <button class="primary big" onClick={() => go('questionnaire')}>Commencer (questionnaire 20 s)</button>}
+        {!nothingPlanned && locked && <button class="primary big" onClick={() => update((d) => ({ ...d, rests: [...d.rests, { date, reason: 'Repos après un signal d’alerte' }] }))}>Je me repose aujourd’hui</button>}
         {planned.clubSkipped && <><p /><button class="big" onClick={() => update((d) => ({ ...d, rests: [...d.rests, { date, reason: `Pas de ${sportOf(p)}, repos choisi` }] }))}>Je me repose aujourd’hui</button></>}
         {nothingPlanned && (
           <button class="primary big" onClick={() => update((d) => ({ ...d, rests: [...d.rests, { date, reason: 'Jour de repos prévu' }] }))}>Je me repose aujourd’hui</button>

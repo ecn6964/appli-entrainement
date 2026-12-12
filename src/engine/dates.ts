@@ -51,3 +51,8 @@ export function weeksSince(cycleStart: ISODate | undefined, s: ISODate): number 
 
 export const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 export const DAY_SHORT = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+
+/** Date lisible en français : « mercredi 16 décembre ». */
+export function frDate(s: ISODate): string {
+  return fromISO(s).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}

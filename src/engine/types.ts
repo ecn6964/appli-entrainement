@@ -162,6 +162,8 @@ export interface Readiness {
   restingHR?: number;
   /** Uniquement si la veille comportait un bloc haut du corps. */
   shoulderBackToBaseline?: boolean;
+  /** Douleur de l'épaule en reprise ce matin, de 0 à 10 (échelle du kiné). Demandée les jours prévus avec haut du corps. */
+  shoulderPain?: number;
   noMotivation?: boolean;
 }
 
@@ -227,6 +229,31 @@ export interface ConcussionState {
   medicalOk: boolean;
 }
 
+/** Séance arrêtée par un signal d'alerte : aucune séance tant que la reprise n'est pas validée (règles 1 et 2). */
+export interface StopLock {
+  since: ISODate;
+  signal: string;
+  symptomsGone: boolean;
+  medicalOk: boolean;
+}
+
+/** Double progression (programme.md §5) : position dans la fourchette de répétitions, par famille. */
+export interface FamilyProgress {
+  /** 0 = bas de fourchette. +1 répétition (ou +5 s) par séance réussie. */
+  step: number;
+  /** Dernier changement de niveau (montée ou descente). */
+  levelChangedOn?: ISODate;
+}
+
+/** Décharge anticipée déclenchée par les critères de programme.md §9. */
+export interface Deload {
+  start: ISODate;
+  /** Dernier jour inclus (7 jours). */
+  end: ISODate;
+  reasons: string[];
+  cancelledOn?: ISODate;
+}
+
 export interface AppData {
   schemaVersion: number;
   profile?: Profile;
@@ -243,6 +270,10 @@ export interface AppData {
   pains: PainEvent[];
   rests: RestLog[];
   concussion?: ConcussionState;
+  /** Absent dans les fichiers antérieurs. */
+  stopLock?: StopLock;
+  progress?: Partial<Record<Family, FamilyProgress>>;
+  deloads?: Deload[];
   lastExport?: ISODate;
   /** Rappel de sauvegarde reporté jusqu'à cette date (« Plus tard »). */
   backupReminderAfter?: ISODate;

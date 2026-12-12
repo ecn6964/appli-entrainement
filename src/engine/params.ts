@@ -40,6 +40,32 @@ export const PARAMS = {
     pushMaxLevelFirstWeeks: 6,
   },
 
+  /** Double progression (programme.md §5). */
+  progression: {
+    /** Nouvelle variante seulement à partir de la semaine 5 (bloc 1 = tolérance des tissus ; §10 : pas de nouvelle variante de poussée avant). */
+    levelUpFromWeek: 5,
+    /** Au moins 2 semaines entre deux changements de variante d'une même famille. */
+    minDaysBetweenLevelUps: 14,
+    /** Séance qui compte : douleur ≤ 2/10 (programme §5). */
+    maxPain: 2,
+    /** Exercices minutés : 3 crans de +5 s avant la variante suivante. */
+    timeSteps: 3,
+    timeStepSeconds: 5,
+  },
+
+  /** Décharge anticipée (programme.md §9) : 2 critères ou plus sur 7 jours. */
+  earlyDeload: {
+    minCriteria: 2,
+    days: 7,
+    orangeDays: 3,
+    restingHRDelta: 5,
+    restingHRDays: 3,
+    badSleepDays: 3,
+    painDays: 2,
+    painMin10: 3,
+    noMotivationDays: 3,
+  },
+
   /** Plan hebdomadaire (programme.md §4). 0 = lundi. */
   weekPlan: {
     '3+1': { 0: 'lower', 1: 'upper', 2: 'none', 3: 'recovery', 4: 'none', 5: 'full', 6: 'rest' },
