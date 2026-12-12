@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { addDays, cycleWeek, DAY_NAMES, DAY_SHORT, fromISO, mondayOf, today } from '../engine/dates';
+import { addDays, cycleWeek, isIntroWeek, DAY_NAMES, DAY_SHORT, fromISO, mondayOf, today } from '../engine/dates';
 import { sportOf } from '../engine/decision';
 import { DAY_LABELS } from '../engine/generate';
 import { acwr, chronicWeeklyAverage, dayLoad, monotony } from '../engine/load';
@@ -34,7 +34,7 @@ export function Week({ data, update }: { data: AppData; update: Update }) {
   const cw = cycleWeek(p.cycleStart, mon);
   const phase = PARAMS.cycle.deloadWeeks.includes(cw) ? 'Décharge'
     : Array.from({ length: 7 }, (_, i) => addDays(mon, i)).some((d) => activeDeload(data, d)) ? 'Décharge anticipée'
-    : PARAMS.cycle.introWeeks.includes(cw) ? 'Introduction' : null;
+    : isIntroWeek(p.cycleStart, mon, PARAMS.cycle.introWeeks) ? 'Introduction' : null;
   const sel = days.includes(selected) ? selected : days[0];
   const pv = previewDay(data, sel, t);
   const ses = data.sessions.filter((s) => s.date === sel);

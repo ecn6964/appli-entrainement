@@ -2,7 +2,7 @@
 // programme.md §3 (structure), §4 (plan), §5-6 (intensité, périodisation), §10 (épaule).
 
 import { COOLDOWN, LIBRARY, RECOVERY, WARMUP } from './exercises';
-import { cycleWeek, DAY_NAMES, frDate, weekday, weeksSince } from './dates';
+import { cycleWeek, DAY_NAMES, frDate, isIntroWeek, weekday, weeksSince } from './dates';
 import { agilityCap } from './levels';
 import { clubSkipped } from './club';
 import { kineMoveFrom, kineMovesTo, swappedWith } from './kine';
@@ -76,11 +76,11 @@ export function plannedDay(data: AppData, date: ISODate): { type: DayType; note?
   return base;
 }
 
-export function intensityFor(week: number, verdict: DailyDecision['verdict'], earlyDeload = false): Intensity {
+export function intensityFor(week: number, verdict: DailyDecision['verdict'], earlyDeload = false, intro = PARAMS.cycle.introWeeks.includes(week)): Intensity {
   if (verdict === 'recovery' || verdict === 'rest') return 'recovery';
   if (PARAMS.cycle.deloadWeeks.includes(week) || earlyDeload) return 'deload';
   if (verdict === 'light') return 'light';
-  if (PARAMS.cycle.introWeeks.includes(week)) return 'intro';
+  if (intro) return 'intro';
   return 'normal';
 }
 
@@ -103,6 +103,7 @@ function available(e: Exercise, ctx: Ctx): boolean {
 }
 
 /** Niveau effectif d'une famille, avec plafonds épaule et agilité. */
+/** `week` : semaine depuis le tout début (sans modulo), pour les limites des 4 premières semaines. */
 export function effectiveLevel(family: Family, ctx: Ctx, week: number): number {
   const tier = Math.max(1, Math.min(5, ctx.profile.shoulderTier));
   let lvl = ctx.levels[family] ?? 1;
@@ -184,7 +185,8 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
   if (decision.verdict === 'rest') return null;
 
   const early = activeDeload(data, date);
-  const intensity = intensityFor(week, decision.verdict, !!early);
+  const absWeek = weeksSince(profile.cycleStart, date);
+  const intensity = intensityFor(week, decision.verdict, !!early, isIntroWeek(profile.cycleStart, date, PARAMS.cycle.introWeeks));
   if (intensity === 'recovery' || planned.type === 'recovery') {
     const blocks = [timeBlock('recovery', 'Récupération active', RECOVERY)];
     if (planned.type === 'recovery' && !planned.clubSkipped && decision.verdict !== 'recovery') reasons.push('Jour de récupération active prévu au plan.');
@@ -212,7 +214,7 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
   const ctx: Ctx = { profile, levels, excluded: new Set(decision.excludedZones), noHeadRisk: decision.noHeadRisk };
   const S = PARAMS.session;
   const rounds = intensity === 'light' ? S.roundsLight : intensity === 'deload' ? S.roundsDeload : S.roundsNormal;
-  const pushRounds = Math.min(rounds, week <= 2 ? PARAMS.shoulder.pushSetsIntro : PARAMS.shoulder.pushSets);
+  const pushRounds = Math.min(rounds, absWeek <= 2 ? PARAMS.shoulder.pushSetsIntro : PARAMS.shoulder.pushSets);
 
   const tpl = TEMPLATES[dayType as keyof typeof TEMPLATES];
   const build = (slots: Slot[]): PlannedItem[] => {
@@ -220,7 +222,7 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
     for (const s of slots) {
       const isUpper = s.family === 'push' || s.family === 'pull' || s.family === 'scap';
       if (isUpper && (dropUpper || !decision.allowUpper)) continue;
-      let lvl = effectiveLevel(s.family, ctx, week);
+      let lvl = effectiveLevel(s.family, ctx, absWeek);
       if (!s.heavy && s.family !== 'coreFront' && s.family !== 'coreLat' && !isUpper) lvl = Math.max(1, lvl - 1);
       const e = resolve(s.family, s.track, lvl, ctx);
       if (!e) continue;
@@ -235,9 +237,9 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
   const recup = timeBlock('recup', 'Récupération active', [{ ...RECOVERY[0], seconds: S.recup * 60, name: 'Marche et respiration' }]);
 
   // Agilité (en début de bloc, encore frais) puis cardio
-  const agi = resolve('agility', undefined, effectiveLevel('agility', ctx, week), ctx);
+  const agi = resolve('agility', undefined, effectiveLevel('agility', ctx, absWeek), ctx);
   const moderate = decision.noHighIntensity || intensity !== 'normal';
-  const cardioLvl = Math.min(effectiveLevel('cardio', ctx, week), moderate ? 3 : 6);
+  const cardioLvl = Math.min(effectiveLevel('cardio', ctx, absWeek), moderate ? 3 : 6);
   const car = resolve('cardio', undefined, cardioLvl, ctx);
   const agiItems: PlannedItem[] = [];
   if (agi) {

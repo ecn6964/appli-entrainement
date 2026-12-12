@@ -177,3 +177,17 @@ describe('décharge anticipée (programme §9)', () => {
     expect(d.deloads ?? []).toHaveLength(0);
   });
 });
+
+describe('introduction seulement au premier cycle (décision du 2026-12-12)', () => {
+  const sat = (w: number) => addDays(MONDAY, 7 * (w - 1) + 5);
+  const intensity = (w: number) => generateSession(data(), sat(w), decideDay(data(), sat(w), ready(sat(w))))!.intensity;
+  it('semaines 1-2 : introduction ; semaines 13-14 : normales ; décharges 4, 12, 16 inchangées', () => {
+    expect(intensity(1)).toBe('intro');
+    expect(intensity(2)).toBe('intro');
+    expect(intensity(13)).toBe('normal');
+    expect(intensity(14)).toBe('normal');
+    expect(intensity(4)).toBe('deload');
+    expect(intensity(12)).toBe('deload');
+    expect(intensity(16)).toBe('deload');
+  });
+});

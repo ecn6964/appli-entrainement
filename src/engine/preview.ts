@@ -2,7 +2,7 @@
 // le jour même avec le questionnaire de forme, le sport en club de la veille et la charge réelle.
 
 import { decideDay } from './decision';
-import { cycleWeek } from './dates';
+import { cycleWeek, isIntroWeek } from './dates';
 import { generateSession, plannedDay } from './generate';
 import { PARAMS } from './params';
 import { activeDeload } from './deload';
@@ -26,7 +26,7 @@ export function previewDay(data: AppData, date: ISODate, todayISO: ISODate): Day
   const p = data.profile!;
   const planned = plannedDay(data, date).type;
   const week = cycleWeek(p.cycleStart, date, PARAMS.cycle.lengthWeeks);
-  const phase = PARAMS.cycle.deloadWeeks.includes(week) || activeDeload(data, date) ? 'deload' : PARAMS.cycle.introWeeks.includes(week) ? 'intro' : 'normal';
+  const phase = PARAMS.cycle.deloadWeeks.includes(week) || activeDeload(data, date) ? 'deload' : isIntroWeek(p.cycleStart, date, PARAMS.cycle.introWeeks) ? 'intro' : 'normal';
   const real = date === todayISO ? [...data.readiness].reverse().find((r) => r.date === date) : undefined;
   const r = real ?? neutralReadiness(date);
   const session = date < todayISO ? null : generateSession(data, date, decideDay(data, date, r));
