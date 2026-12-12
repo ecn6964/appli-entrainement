@@ -5,7 +5,7 @@ import { DAY_LABELS } from '../engine/generate';
 import { acwr, chronicWeeklyAverage, dayLoad, monotony } from '../engine/load';
 import { PARAMS } from '../engine/params';
 import { activeDeload } from '../engine/deload';
-import { previewDay } from '../engine/preview';
+import { formatMinutes, previewDay, weekTime } from '../engine/preview';
 import type { AppData, Weekday } from '../engine/types';
 import { clubSkipped, setClubSkip } from '../engine/club';
 import { clearKineMove, isUsualKineDay, kineMoveFrom, kineMovesTo, kineOn, moveKine } from '../engine/kine';
@@ -19,6 +19,17 @@ const MAX_BACK = 12;
 
 function dateLabel(d: string) {
   return fromISO(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+}
+
+/** Faits d'abord, puis ce qui reste prévu. Pas de « sur », pas de jauge : rien à « remplir » (règle 9). */
+export function weekTimeLines(wt: { home: number; club: number; ahead: number }, sport: string): string[] {
+  const parts: string[] = [];
+  if (wt.home > 0 || (wt.club === 0 && wt.ahead === 0)) parts.push(`${formatMinutes(wt.home)} à la maison`);
+  if (wt.club > 0) parts.push(`${formatMinutes(wt.club)} de ${sport}`);
+  const out: string[] = [];
+  if (parts.length) out.push(`Fait : ${parts.join(' + ')}`);
+  if (wt.ahead > 0) out.push(`Encore prévu : ≈ ${formatMinutes(wt.ahead)}`);
+  return out;
 }
 
 export function Week({ data, update }: { data: AppData; update: Update }) {
@@ -44,6 +55,7 @@ export function Week({ data, update }: { data: AppData; update: Update }) {
   const endOfWeek = offset === 0 ? t : sun;
   const total = days.filter((d) => d <= t).reduce((a, d) => a + dayLoad(data, d).total, 0);
   const chronic = chronicWeeklyAverage(data, endOfWeek);
+  const wt = weekTime(data, mon, t);
 
   const go = (o: number) => { setOffset(o); setSelected(o === 0 ? t : addDays(mondayOf(t), o * 7)); setOpenEx(null); setMoving(false); };
   const dayName = (d: string) => `${DAY_NAMES[days.indexOf(d)].toLowerCase()} ${fromISO(d).getDate()}`;
@@ -85,6 +97,11 @@ export function Week({ data, update }: { data: AppData; update: Update }) {
           );
         })}
       </div>
+
+      <section style={{ textAlign: 'center', margin: '10px 0' }} aria-label="Temps d’exercice de la semaine">
+        <small class="muted">Temps d’exercice</small>
+        {weekTimeLines(wt, sportOf(p)).map((l) => <div>{l}</div>)}
+      </section>
 
       <div class="card">
         <h2 style={{ marginTop: 0 }}>{DAY_NAMES[wd]} {dateLabel(sel)}</h2>
