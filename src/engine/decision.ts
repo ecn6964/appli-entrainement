@@ -149,12 +149,28 @@ export function decideDay(data: AppData, date: ISODate, r: Readiness, plannedLoa
     reasons.push('Épaule plus douloureuse que d’habitude ce matin : pas de haut du corps aujourd’hui, palier abaissé d’un cran pour la semaine.');
   }
 
+  // Règle 6, 2e partie, toutes zones : douleur de la veille pas revenue à son niveau habituel
+  for (const z of Object.keys(r.zonesBackToBaseline ?? {}) as Zone[]) {
+    if (r.zonesBackToBaseline![z] !== false) continue;
+    if (SHOULDERS.includes(z)) {
+      SHOULDERS.forEach((s) => excluded.add(s));
+      if (z === profile.rehabShoulder) tierDown = true;
+    } else excluded.add(z);
+    reasons.push(`Douleur « ${zoneLabel(z)} » plus forte ce matin qu’avant la séance d’hier : exercices qui la sollicitent remplacés aujourd’hui, et l’exercice en cause redescend d’une variante (règle de sécurité 6). Si elle dure plus de 72 h, consulte.`);
+  }
+
   // Sport en club (§4)
   const yesterday = addDays(date, -1);
   const clubY = data.club.filter((k) => k.date === yesterday);
   if (clubY.some((k) => k.sparring || k.rpe >= PARAMS.load.clubHardRPE)) {
     verdict = worst(verdict, 'recovery');
     reasons.push(`${sportOf(profile)} intense ou avec sparring hier : mobilité ou récupération active seulement.`);
+  }
+
+  // Veille d'un club avec combat ou sparring (§4) : seulement si le profil l'indique (decisions.md, 2026-12-13)
+  if (profile.clubCombat && clubExpected(data, addDays(date, 1))) {
+    verdict = worst(verdict, 'light');
+    reasons.push(`${sportOf(profile)} avec combat demain : pas de séance intense la veille, séance allégée.`);
   }
 
   // Pas plus de 2 jours d'intensité haute consécutifs

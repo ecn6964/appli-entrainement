@@ -7,7 +7,7 @@ import { agilityCap } from './levels';
 import { clubSkipped } from './club';
 import { kineMoveFrom, kineMovesTo, swappedWith } from './kine';
 import { sportOf } from './decision';
-import { activeDeload } from './deload';
+import { activeDeload, scheduledDeload } from './deload';
 import { stepOf, targetFor } from './progress';
 import { PARAMS } from './params';
 import type {
@@ -36,6 +36,7 @@ export const DAY_LABELS: Record<DayType, string> = {
   upper: 'Force complète, dominante haut du corps',
   full: 'Force complète et cardio',
   lowerLight: 'Jambes légères, tronc et cardio',
+  mobility: 'Mobilité et cardio doux',
   recovery: 'Récupération active 20 min',
   rest: 'Repos complet',
   none: 'Pas de séance maison prévue',
@@ -76,9 +77,9 @@ export function plannedDay(data: AppData, date: ISODate): { type: DayType; note?
   return base;
 }
 
-export function intensityFor(week: number, verdict: DailyDecision['verdict'], earlyDeload = false, intro = PARAMS.cycle.introWeeks.includes(week)): Intensity {
+export function intensityFor(scheduledDeloadWeek: boolean, verdict: DailyDecision['verdict'], earlyDeload = false, intro = false): Intensity {
   if (verdict === 'recovery' || verdict === 'rest') return 'recovery';
-  if (PARAMS.cycle.deloadWeeks.includes(week) || earlyDeload) return 'deload';
+  if (scheduledDeloadWeek || earlyDeload) return 'deload';
   if (verdict === 'light') return 'light';
   if (intro) return 'intro';
   return 'normal';
@@ -186,13 +187,15 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
 
   const early = activeDeload(data, date);
   const absWeek = weeksSince(profile.cycleStart, date);
-  const intensity = intensityFor(week, decision.verdict, !!early, isIntroWeek(profile.cycleStart, date, PARAMS.cycle.introWeeks));
+  const sched = scheduledDeload(data, date);
+  const intensity = intensityFor(sched.on, decision.verdict, !!early, isIntroWeek(profile.cycleStart, date, PARAMS.cycle.introWeeks));
   if (intensity === 'recovery' || planned.type === 'recovery') {
     const blocks = [timeBlock('recovery', 'Récupération active', RECOVERY)];
     if (planned.type === 'recovery' && !planned.clubSkipped && decision.verdict !== 'recovery') reasons.push('Jour de récupération active prévu au plan.');
     return { date, dayType: 'recovery', intensity: 'recovery', week, blocks, estimatedMinutes: sessionMinutes(blocks), plannedRPE: PARAMS.session.plannedRPE.recovery, rir: 5, upper: false, reasons };
   }
   if (planned.type === 'rest' || planned.type === 'none') return null;
+  if (planned.type === 'mobility') return mobilitySession(data, date, decision, intensity, week, reasons);
 
   let dayType: DayType = planned.type;
   const upperDay = dayType === 'upper' || dayType === 'full';
@@ -206,8 +209,10 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
       reasons.push('Bloc haut du corps retiré aujourd’hui (épaule ménagée ou placement dans la semaine).');
     }
   }
-  if (intensity === 'deload') reasons.push(PARAMS.cycle.deloadWeeks.includes(week)
-    ? `Semaine ${week} : semaine de décharge prévue (volume réduit d’environ 45 %, pas de nouvel exercice).`
+  if (intensity === 'deload') reasons.push(sched.on
+    ? (sched.after
+      ? `Semaine de décharge prévue, recalée après la décharge anticipée du ${frDate(sched.after.start)} (une décharge toutes les ${PARAMS.cycle.deloadEveryWeeks} semaines) : volume réduit d’environ 45 %, pas de nouvel exercice.`
+      : `Semaine ${week} : semaine de décharge prévue (volume réduit d’environ 45 %, pas de nouvel exercice).`)
     : `Décharge anticipée jusqu’au ${frDate(early!.end)} inclus (${early!.reasons.join(' ; ')}) : volume réduit d’environ 45 %, pas de nouvel exercice.`);
   if (intensity === 'intro') reasons.push(`Semaine ${week} : introduction, 3 répétitions en réserve sur chaque série.`);
 
@@ -301,6 +306,32 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
     rir: PARAMS.session.rir[intensity] ?? 3,
     upper,
     reasons,
+  };
+}
+
+/**
+ * Jour « mobilité + cardio doux » (vendredi du plan 4 + 1, decisions.md 2026-12-13) : il précède la séance complète
+ * du samedi, donc aucune force ni intervalle. Échauffement, cardio continu facile (tu peux parler), mobilité, retour au calme.
+ * Ne fait jamais progresser (intensité « allégée » ou « décharge ») et reste sous le seuil d'intensité haute.
+ */
+function mobilitySession(data: AppData, date: ISODate, decision: DailyDecision, intensity: Intensity, week: number, reasons: string[]): GeneratedSession {
+  const profile = data.profile!;
+  const levels = data.levels ?? (PARAMS.defaultLevels as Levels);
+  const ctx: Ctx = { profile, levels, excluded: new Set(decision.excludedZones), noHeadRisk: decision.noHeadRisk };
+  const M = PARAMS.session.mobilityCardio;
+  const deload = intensity === 'deload';
+  const car = resolve('cardio', undefined, Math.min(M.maxLevel, effectiveLevel('cardio', ctx, weeksSince(profile.cycleStart, date))), ctx);
+  const cardio: Block = {
+    key: 'agicardio', title: 'Cardio doux', rounds: 1, restBetween: 0, restRounds: 0,
+    items: car ? [{ exercise: car, target: M.work, maxRounds: 1, heavy: false, interval: { work: M.work, rest: M.rest, reps: M.reps } }] : [],
+  };
+  const mob = timeBlock('recovery', 'Mobilité', RECOVERY.filter((e) => e.mainMuscle === 'mobilite' && e.id !== 'v8'));
+  const cd = timeBlock('cooldown', 'Retour au calme', COOLDOWN.filter((e) => e.id === 'd2' || e.id === 'd4'));
+  const blocks = [warmupBlock(profile), cardio, mob, cd].filter((b) => b.items.length > 0);
+  reasons.push('Mobilité et cardio doux : la veille de la séance complète, pas de force ni d’intervalles. Rythme où tu peux parler.');
+  return {
+    date, dayType: 'mobility', intensity: deload ? 'deload' : 'light', week, blocks,
+    estimatedMinutes: sessionMinutes(blocks), plannedRPE: PARAMS.session.mobilityRPE, rir: 5, upper: false, reasons,
   };
 }
 

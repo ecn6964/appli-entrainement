@@ -1,9 +1,10 @@
 import { useState } from 'preact/hooks';
-import { addDays, today } from '../engine/dates';
+import { today } from '../engine/dates';
 import type { AppData, Illness, Readiness, Zone } from '../engine/types';
 import { Check, Choices, NumberField, ZonePicker } from './common';
 import { plannedDay } from '../engine/generate';
 import { ZONE_LABELS } from '../engine/decision';
+import { shoulderCheckNeeded, zonesToCheck } from '../engine/nextday';
 
 const ITEMS: { key: 'sleep' | 'fatigue' | 'soreness' | 'stress' | 'pain'; label: string; hint: string }[] = [
   { key: 'sleep', label: 'Sommeil', hint: '1 excellent · 5 très mauvais' },
@@ -15,17 +16,21 @@ const ITEMS: { key: 'sleep' | 'fatigue' | 'soreness' | 'stress' | 'pain'; label:
 
 export function Questionnaire({ data, onDone, onCancel }: { data: AppData; onDone: (r: Readiness) => void; onCancel: () => void }) {
   const [v, setV] = useState<Partial<Readiness>>({ illness: 'none' });
-  const yesterday = addDays(today(), -1);
-  const askShoulder = data.sessions.some((s) => s.date === yesterday && s.upper);
+  const askShoulder = shoulderCheckNeeded(data, today());
+  // Règle 6, 2e partie : chaque douleur notée hier est revérifiée ce matin
+  const checkZones = data.profile ? zonesToCheck(data, today()) : [];
+  const zb = v.zonesBackToBaseline ?? {};
+  const setZone = (z: Zone, ok: boolean) => setV({ ...v, zonesBackToBaseline: { ...zb, [z]: ok } });
   // Épaule en reprise : douleur du matin sur l'échelle du kiné (0-10), les jours prévus avec haut du corps
   const rehab = data.profile?.rehabShoulder;
   const plannedType = data.profile ? plannedDay(data, today()).type : 'none';
   const askShoulderPain = !!rehab && (plannedType === 'upper' || plannedType === 'full');
-  const complete = ITEMS.every((i) => v[i.key] != null) && (!askShoulder || v.shoulderBackToBaseline != null) && (!askShoulderPain || v.shoulderPain != null) && (!(v.pain! >= 3) || v.painZone);
+  const complete = ITEMS.every((i) => v[i.key] != null) && (!askShoulder || v.shoulderBackToBaseline != null) && (!askShoulderPain || v.shoulderPain != null) && checkZones.every((z) => zb[z] != null) && (!(v.pain! >= 3) || v.painZone);
+  const taps = 5 + (askShoulderPain ? 1 : 0) + (askShoulder ? 1 : 0) + checkZones.length;
   return (
     <main>
       <h1>Comment tu te sens ?</h1>
-      <p class="muted">Juste avant la séance. {askShoulderPain ? '6' : '5'} taps, moins de 20 s.</p>
+      <p class="muted">Juste avant la séance. {taps} taps{taps <= 6 ? ', moins de 20 s' : ''}.</p>
       {ITEMS.map((i) => (
         <div class="card" style={{ padding: '12px' }}>
           <div class="spread"><b>{i.label}</b><small>{i.hint}</small></div>
@@ -44,6 +49,16 @@ export function Questionnaire({ data, onDone, onCancel }: { data: AppData; onDon
           </div>
         </div>
       )}
+      {checkZones.map((z) => (
+        <div class="card">
+          <b>{cap(ZONE_LABELS[z])} ce matin, après la douleur notée hier</b>
+          <div class="choices c2" style={{ marginTop: '8px' }}>
+            <button class={zb[z] === true ? 'on' : ''} onClick={() => setZone(z, true)}>Comme avant la séance</button>
+            <button class={zb[z] === false ? 'on' : ''} onClick={() => setZone(z, false)}>Plus de douleur</button>
+          </div>
+          {zb[z] === false && <p class="muted" style={{ marginBottom: 0 }}>La zone sera ménagée aujourd’hui et l’exercice en cause redescendra d’une variante.</p>}
+        </div>
+      ))}
       {askShoulderPain && (
         <div class="card" style={{ padding: '12px' }}>
           <div class="spread"><b>Ton {ZONE_LABELS[rehab!]} ce matin</b><small>0 aucune · 10 maximale</small></div>
@@ -70,4 +85,8 @@ export function Questionnaire({ data, onDone, onCancel }: { data: AppData; onDon
       <p><button class="ghost" onClick={onCancel}>Annuler</button></p>
     </main>
   );
+}
+
+function cap(t: string): string {
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }

@@ -76,7 +76,8 @@ export type DayType =
   | 'lower' // bas du corps + tronc + agilité
   | 'upper' // force complète, dominante haut du corps (jambes légères)
   | 'full' // force complète + cardio
-  | 'lowerLight' // jambes légères + cardio (vendredi du plan 4 + 1)
+  | 'lowerLight' // jambes légères + cardio (remplace « haut du corps » quand l'épaule est ménagée)
+  | 'mobility' // mobilité + cardio doux (vendredi du plan 4 + 1, veille de la séance complète)
   | 'recovery' // récupération active 20 min
   | 'rest'
   | 'none'; // rien de plus (kiné, sport en club)
@@ -101,6 +102,8 @@ export interface Profile {
   rehabShoulder?: 'epaule_droite' | 'epaule_gauche';
   /** Jours de sport en club habituels. */
   clubDays: Weekday[];
+  /** Le club comporte du combat ou du sparring : pas de séance intense la veille. Absent = non. */
+  clubCombat?: boolean;
   equipment: Equipment;
   neighborsBelow: boolean;
   slipperyFloor: boolean;
@@ -165,6 +168,8 @@ export interface Readiness {
   /** Douleur de l'épaule en reprise ce matin, de 0 à 10 (échelle du kiné). Demandée les jours prévus avec haut du corps. */
   shoulderPain?: number;
   noMotivation?: boolean;
+  /** Règle 6, 2e partie : zones douloureuses la veille, revenues (true) ou non (false) à leur niveau habituel ce matin. */
+  zonesBackToBaseline?: Partial<Record<Zone, boolean>>;
 }
 
 export interface ClubLog {

@@ -22,6 +22,8 @@ export const PARAMS = {
     regressMax: 5, // 4 à 5 : variante régressée ; au-delà : arrêt
     /** Haut du corps : seuil validé par le kiné, douleur strictement < 3. */
     upperStopAt: 3,
+    /** Règle 6, 2e partie : toute douleur notée pendant ou après une séance (≥ ce seuil, sur 10) est revérifiée le lendemain matin. */
+    nextDayCheckMin: 1,
   },
 
   /** Épaule en reprise (programme.md §10). */
@@ -69,7 +71,8 @@ export const PARAMS = {
   /** Plan hebdomadaire (programme.md §4). 0 = lundi. */
   weekPlan: {
     '3+1': { 0: 'lower', 1: 'upper', 2: 'none', 3: 'recovery', 4: 'none', 5: 'full', 6: 'rest' },
-    '4+1': { 0: 'lower', 1: 'upper', 2: 'none', 3: 'recovery', 4: 'lowerLight', 5: 'full', 6: 'rest' },
+    // Vendredi : mobilité + cardio doux, car il précède la séance complète du samedi (decisions.md, 2026-12-13)
+    '4+1': { 0: 'lower', 1: 'upper', 2: 'none', 3: 'recovery', 4: 'mobility', 5: 'full', 6: 'rest' },
   } as Record<string, Record<Weekday, DayType>>,
   minWeekFor4plus1: 5,
 
@@ -79,12 +82,17 @@ export const PARAMS = {
     introWeeks: [1, 2],
     deloadWeeks: [4, 8, 12],
     deloadVolumeFactor: 0.55, // −45 %
+    /** Après une décharge anticipée : semaines normales complètes avant la décharge programmée suivante,
+     *  puis une décharge toutes les `deloadEveryWeeks` semaines (règle 8 : au moins toutes les 4 à 6 semaines). */
+    normalWeeksAfterEarlyDeload: 3,
+    deloadEveryWeeks: 4,
   },
 
   /** Charge (programme.md §7). */
   load: {
     weeklyIncreaseMax: 0.1, // +10 % vs moyenne des 4 semaines précédentes
     clubHardRPE: 8, // lendemain d'un sport en club ≥ 8 ou avec sparring : récup seulement
+    // Veille d'un club avec combat : séance allégée, seulement si « combat ou sparring au club » est coché dans le profil
     highIntensityRPE: 7, // séance ou sport en club ≥ 7 = intensité haute
     maxConsecutiveHigh: 2,
   },
@@ -100,6 +108,8 @@ export const PARAMS = {
     cooldownMin: 3,
     cooldownMax: 6,
     recovery: 20,
+    /** Jour « mobilité + cardio doux » : cardio continu facile (niveau max, travail / récup en s, répétitions). */
+    mobilityCardio: { maxLevel: 2, work: 120, rest: 30, reps: 4 },
     roundsNormal: 3,
     roundsLight: 2,
     roundsDeload: 2,
@@ -107,6 +117,8 @@ export const PARAMS = {
     restRounds: 45, // s entre tours
     rir: { intro: 3, normal: 2, light: 3, deload: 3 } as Record<string, number>,
     plannedRPE: { intro: 6, normal: 7, light: 5, deload: 5, recovery: 3 } as Record<string, number>,
+    /** Effort visé du jour « mobilité + cardio doux » (sous le seuil d'intensité haute). */
+    mobilityRPE: 4,
     /** Intervalles cardio : travail, récup (s), nombre. */
     interval: { work: 20, rest: 40, reps: 3 },
     intervalModerateWork: 15,
