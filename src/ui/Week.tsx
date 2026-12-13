@@ -4,7 +4,7 @@ import { sportOf } from '../engine/decision';
 import { DAY_LABELS } from '../engine/generate';
 import { acwr, chronicWeeklyAverage, dayLoad, monotony } from '../engine/load';
 import { PARAMS } from '../engine/params';
-import { activeDeload } from '../engine/deload';
+import { activeDeload, scheduledDeload } from '../engine/deload';
 import { formatMinutes, previewDay, weekTime } from '../engine/preview';
 import type { AppData, Weekday } from '../engine/types';
 import { clubSkipped, setClubSkip } from '../engine/club';
@@ -12,7 +12,7 @@ import { clearKineMove, isUsualKineDay, kineMoveFrom, kineMovesTo, kineOn, moveK
 import type { Update } from './common';
 import { Figure } from './anim/Figure';
 
-const SHORT: Record<string, string> = { lower: 'Bas', upper: 'Haut', full: 'Complet', lowerLight: 'Jambes', recovery: 'Récup', rest: 'Repos', none: '—' };
+const SHORT: Record<string, string> = { lower: 'Bas', upper: 'Haut', full: 'Complet', lowerLight: 'Jambes', mobility: 'Mobilité', recovery: 'Récup', rest: 'Repos', none: '—' };
 const INTENSITY: Record<string, string> = { normal: 'Normale', intro: 'Introduction', light: 'Allégée', deload: 'Décharge', recovery: 'Récupération' };
 const MAX_AHEAD = 8; // semaines visibles à l'avance
 const MAX_BACK = 12;
@@ -43,7 +43,7 @@ export function Week({ data, update }: { data: AppData; update: Update }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const sun = addDays(mon, 6);
   const cw = cycleWeek(p.cycleStart, mon);
-  const phase = PARAMS.cycle.deloadWeeks.includes(cw) ? 'Décharge'
+  const phase = scheduledDeload(data, mon).on ? 'Décharge'
     : Array.from({ length: 7 }, (_, i) => addDays(mon, i)).some((d) => activeDeload(data, d)) ? 'Décharge anticipée'
     : isIntroWeek(p.cycleStart, mon, PARAMS.cycle.introWeeks) ? 'Introduction' : null;
   const sel = days.includes(selected) ? selected : days[0];

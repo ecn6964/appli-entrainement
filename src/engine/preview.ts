@@ -2,10 +2,10 @@
 // le jour même avec le questionnaire de forme, le sport en club de la veille et la charge réelle.
 
 import { decideDay } from './decision';
-import { addDays, cycleWeek, isIntroWeek } from './dates';
+import { addDays, isIntroWeek } from './dates';
 import { generateSession, plannedDay } from './generate';
 import { PARAMS } from './params';
-import { activeDeload } from './deload';
+import { activeDeload, scheduledDeload } from './deload';
 import type { AppData, DayType, GeneratedSession, ISODate, Readiness } from './types';
 
 /** Questionnaire « au vert » supposé pour les jours à venir. */
@@ -25,8 +25,7 @@ export interface DayPreview {
 export function previewDay(data: AppData, date: ISODate, todayISO: ISODate): DayPreview {
   const p = data.profile!;
   const planned = plannedDay(data, date).type;
-  const week = cycleWeek(p.cycleStart, date, PARAMS.cycle.lengthWeeks);
-  const phase = PARAMS.cycle.deloadWeeks.includes(week) || activeDeload(data, date) ? 'deload' : isIntroWeek(p.cycleStart, date, PARAMS.cycle.introWeeks) ? 'intro' : 'normal';
+  const phase = scheduledDeload(data, date).on || activeDeload(data, date) ? 'deload' : isIntroWeek(p.cycleStart, date, PARAMS.cycle.introWeeks) ? 'intro' : 'normal';
   const real = date === todayISO ? [...data.readiness].reverse().find((r) => r.date === date) : undefined;
   const r = real ?? neutralReadiness(date);
   const session = date < todayISO ? null : generateSession(data, date, decideDay(data, date, r));

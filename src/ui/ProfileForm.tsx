@@ -26,6 +26,7 @@ export function ProfileForm({ profile: p, onChange }: { profile: Profile; onChan
         <input type="text" value={p.sportName} onInput={(e) => set('sportName', (e.target as HTMLInputElement).value)} />
         <label>Jours de ce sport (pas de haut du corps le lendemain)</label>
         <DaysPicker value={p.clubDays} onChange={(v) => set('clubDays', v)} />
+        <Check checked={!!p.clubCombat} onChange={(v) => set('clubCombat', v)}>Combat ou sparring au club (pas de séance intense la veille)</Check>
       </div>
       <div class="card">
         <h3>Matériel et espace</h3>

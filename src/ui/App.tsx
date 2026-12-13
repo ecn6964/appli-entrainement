@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { today } from '../engine/dates';
 import { addClubLog } from '../engine/club';
 import { applySession, previewChanges } from '../engine/outcome';
+import { applyMorningChecks } from '../engine/nextday';
 import { maybeTriggerDeload } from '../engine/deload';
 import type { AppData, DailyDecision, GeneratedSession } from '../engine/types';
 import { loadData, requestPersistence, saveData } from '../store/db';
@@ -60,10 +61,8 @@ export function App() {
     case 'questionnaire':
       screen = <Questionnaire data={data} onCancel={() => go('today')} onDone={(r) => {
         update((d) => {
-          let profile = d.profile!;
-          if (r.shoulderBackToBaseline === false && profile.shoulderTier > 1)
-            profile = { ...profile, shoulderTier: profile.shoulderTier - 1, shoulderTierChangedOn: today() };
-          return maybeTriggerDeload({ ...d, profile, readiness: [...d.readiness, r] }, r.date);
+          const checked = applyMorningChecks(d, r).data;
+          return maybeTriggerDeload({ ...checked, readiness: [...checked.readiness, r] }, r.date);
         });
         go('today');
       }} />;
