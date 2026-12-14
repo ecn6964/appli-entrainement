@@ -56,10 +56,12 @@ describe('plafond +10 % (règle 7) : moyenne des 4 semaines sans les décharges 
     expect(tuesdays.every((x) => x.intensity === 'normal')).toBe(true);
   });
 
-  it('plan 4 + 1 : au plus un mardi allégé (passage à 4 séances, vraie hausse de charge)', () => {
+  // Critère relâché de 1 à 2 le 2026-12-14 (choix d'Eric, decisions.md) : avec le gainage arrière et les ischios du lundi,
+  // les variations de durée (retrait d'un tour entier au-delà de 40 min) font alléger un mardi de plus. Plus prudent, pas plus chargé.
+  it('plan 4 + 1 : au plus deux mardis allégés en 16 semaines', () => {
     const { out } = simulate(16, '4+1');
     const light = out.filter((x) => weekday(x.date) === 1 && x.intensity === 'light');
-    expect(light.length).toBeLessThanOrEqual(1);
+    expect(light.length).toBeLessThanOrEqual(2);
   });
 
   it('jour de récupération : jamais de message « charge au-dessus de +10 % »', () => {
