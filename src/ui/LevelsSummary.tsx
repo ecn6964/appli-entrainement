@@ -4,15 +4,16 @@ import type { Family, Levels, Profile } from '../engine/types';
 
 export const FAMILY_LABELS: Record<Family, string> = {
   knee: 'Jambes (genou)', hip: 'Hanches et fessiers', push: 'Poussée (haut du corps)', pull: 'Tirage (haut du corps)',
-  scap: 'Omoplates et coiffe', coreFront: 'Gainage', coreLat: 'Gainage latéral', agility: 'Agilité', cardio: 'Cardio',
+  scap: 'Omoplates et coiffe', coreFront: 'Gainage', coreLat: 'Gainage latéral', coreBack: 'Gainage arrière (lombaires)', hams: 'Ischios', agility: 'Agilité', cardio: 'Cardio',
 };
 
-const FAMILIES: Family[] = ['knee', 'hip', 'push', 'pull', 'coreFront', 'coreLat', 'agility', 'cardio'];
+const FAMILIES: Family[] = ['knee', 'hip', 'hams', 'push', 'pull', 'coreFront', 'coreLat', 'coreBack', 'agility', 'cardio'];
 
 function nameAt(f: Family, level: number, p: Profile): string {
   let l = level;
   if (f === 'push') l = Math.min(l, PARAMS.shoulder.pushLevelForTier[p.shoulderTier]);
   if (f === 'pull') l = Math.min(l, PARAMS.shoulder.pullLevelForTier[p.shoulderTier]);
+  if (f === 'coreBack') l = Math.min(l, p.shoulderTier >= 3 ? PARAMS.coreBack.maxLevel : PARAMS.coreBack.maxLevelBelowTier3);
   const e = LIBRARY.find((x) => x.family === f && x.level === l && (x.track ?? 'bi') === 'bi' && x.id !== 'r0' && x.id !== 'cl0');
   return e?.name ?? '—';
 }

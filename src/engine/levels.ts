@@ -13,6 +13,11 @@ function lookupMax(table: [number, number][], value: number): number {
   return 1;
 }
 
+/** Niveaux enregistrés, complétés par les valeurs par défaut (familles ajoutées après coup). */
+export function levelsOf(data: { levels?: Levels }): Levels {
+  return { ...(PARAMS.defaultLevels as Levels), ...(data.levels ?? {}) };
+}
+
 export interface LevelResult {
   levels: Levels;
   notes: string[];
