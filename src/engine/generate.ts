@@ -6,12 +6,12 @@ import { cycleWeek, DAY_NAMES, frDate, isIntroWeek, weekday, weeksSince } from '
 import { agilityCap } from './levels';
 import { clubSkipped } from './club';
 import { kineMoveFrom, kineMovesTo, swappedWith } from './kine';
-import { sportOf } from './decision';
+import { decideDay, sportOf } from './decision';
 import { activeDeload, scheduledDeload } from './deload';
 import { stepOf, targetFor } from './progress';
 import { PARAMS } from './params';
 import type {
-  AppData, Block, DailyDecision, DayType, Exercise, Family, GeneratedSession, ISODate, Intensity, Levels, PlannedItem, Profile, Zone,
+  AppData, Block, DailyDecision, DayType, Exercise, Family, GeneratedSession, ISODate, Intensity, Levels, PlannedItem, Profile, Readiness, Zone,
 } from './types';
 
 interface Slot {
@@ -307,6 +307,20 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
     upper,
     reasons,
   };
+}
+
+/**
+ * Décision et séance du jour, avec la charge réelle de la séance prévue (minutes estimées × effort visé)
+ * pour le plafond de +10 % (règle 7). Avant : une valeur fixe (35 min × 7), qui surestimait les jours
+ * de récupération ou de mobilité et affichait à tort « séance allégée » (decisions.md, 2026-12-14).
+ */
+export function decideAndGenerate(data: AppData, date: ISODate, r: Readiness): { decision: DailyDecision; session: GeneratedSession | null } {
+  const first = generateSession(data, date, decideDay(data, date, r));
+  // Récupération et mobilité : déjà sous le seuil d'intensité haute, rien à alléger (pas de message trompeur).
+  const lowEffort = !first || first.intensity === 'recovery' || first.dayType === 'mobility';
+  const planned = lowEffort ? 0 : first.estimatedMinutes * first.plannedRPE;
+  const decision = decideDay(data, date, r, planned);
+  return { decision, session: generateSession(data, date, decision) };
 }
 
 /**

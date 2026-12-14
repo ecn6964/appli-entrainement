@@ -91,6 +91,9 @@ export const PARAMS = {
   /** Charge (programme.md §7). */
   load: {
     weeklyIncreaseMax: 0.1, // +10 % vs moyenne des 4 semaines précédentes
+    chronicWeeks: 4,
+    /** Semaines de décharge exclues de la moyenne : on remonte au plus jusqu'ici pour trouver 4 semaines. */
+    chronicLookbackWeeks: 6,
     clubHardRPE: 8, // lendemain d'un sport en club ≥ 8 ou avec sparring : récup seulement
     // Veille d'un club avec combat : séance allégée, seulement si « combat ou sparring au club » est coché dans le profil
     highIntensityRPE: 7, // séance ou sport en club ≥ 7 = intensité haute

@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import { addDays, DAY_NAMES, diffDays, frDate, today, weekday, cycleWeek } from '../engine/dates';
-import { decideDay, readinessScore, sportOf, stopLockActive, type ReadinessColor } from '../engine/decision';
+import { readinessScore, sportOf, stopLockActive, type ReadinessColor } from '../engine/decision';
 import { activeDeload, cancelDeload } from '../engine/deload';
-import { DAY_LABELS, generateSession, plannedDay } from '../engine/generate';
+import { DAY_LABELS, decideAndGenerate, plannedDay } from '../engine/generate';
 import { clubExpected, setClubSkip } from '../engine/club';
 import { kineMoveFrom, kineOn } from '../engine/kine';
 import { backupReminderDue } from '../engine/backup';
@@ -134,8 +134,7 @@ export function Today({ data, update, go, start }: {
     );
   }
 
-  const decision = decideDay(data, date, r, PARAMS.session.plannedRPE.normal * 35);
-  const session = generateSession(data, date, decision);
+  const { decision, session } = decideAndGenerate(data, date, r);
   const color: ReadinessColor = readinessScore(r, p.restingHR).color;
   const restNow = () => update((d) => ({ ...d, rests: [...d.rests, { date, reason: decision.reasons[0] ?? 'Repos choisi' }] }));
 

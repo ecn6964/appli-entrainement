@@ -1,6 +1,8 @@
 // Charge d'entraînement (programme.md §7) : sRPE = RPE × minutes (Foster, 2001).
 
 import { addDays, diffDays } from './dates';
+import { PARAMS } from './params';
+import { isDeloadDay } from './schedule';
 import type { AppData, ISODate } from './types';
 
 export interface DayLoad {
@@ -28,19 +30,33 @@ export function rollingWeekLoad(data: AppData, end: ISODate): number {
   return t;
 }
 
-/** Moyenne hebdo des 4 semaines précédant la fenêtre de 7 jours. null si historique insuffisant. */
+/**
+ * Moyenne hebdo des 4 semaines précédant la fenêtre de 7 jours. null si historique insuffisant.
+ * Règle de sécurité 7 : « la remontée après une décharge n'est pas une hausse ». Une fenêtre passée
+ * surtout en décharge (4 jours sur 7 ou plus) n'entre donc pas dans la moyenne : on remonte d'une semaine
+ * de plus (au plus `load.chronicLookbackWeeks`). Sinon, chaque décharge abaissait la moyenne et le plafond
+ * allégeait les séances normales des semaines suivantes (decisions.md, 2026-12-14).
+ */
 export function chronicWeeklyAverage(data: AppData, end: ISODate): number | null {
   const first = earliestLog(data);
   if (!first || diffDays(end, first) < 14) return null;
   let t = 0;
   let weeks = 0;
-  for (let w = 1; w <= 4; w++) {
+  for (let w = 1; w <= PARAMS.load.chronicLookbackWeeks && weeks < PARAMS.load.chronicWeeks; w++) {
     const wEnd = addDays(end, -7 * w);
-    if (diffDays(wEnd, first) < 0) break;
+    // Fenêtre commencée avant le premier enregistrement : incomplète, elle sous-estimerait la moyenne.
+    if (diffDays(addDays(wEnd, -6), first) < 0) break;
+    if (deloadDaysIn(data, wEnd) >= 4) continue;
     t += rollingWeekLoad(data, wEnd);
     weeks++;
   }
   return weeks ? t / weeks : null;
+}
+
+function deloadDaysIn(data: AppData, end: ISODate): number {
+  let n = 0;
+  for (let i = 0; i < 7; i++) if (isDeloadDay(data, addDays(end, -i))) n++;
+  return n;
 }
 
 /** Ratio aigu/chronique : affiché comme indicateur seulement (confiance faible). */
