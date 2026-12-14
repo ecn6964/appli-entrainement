@@ -87,7 +87,7 @@ const coreLat: Exercise[] = [
 const SHOULDERS_HANDS: Exercise['zones'] = ['dos_lombaires', 'poignets', 'epaule_droite', 'epaule_gauche'];
 const coreBack: Exercise[] = [
   { id: 'cb1', name: 'Extension de hanche alternée à plat ventre', family: 'coreBack', level: 1, mainMuscle: 'lombaires', mode: 'reps', reps: [8, 12], perSide: true, secPerRep: 3, cue: 'Front sur un coussin, bras le long du corps. Lever une jambe tendue de 10 cm, 2 s en haut, sans cambrer.', zones: ['dos_lombaires'] },
-  { id: 'cb2', name: 'Bird dog, jambes seules', family: 'coreBack', level: 2, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 4, cue: 'À quatre pattes, mains sous les épaules. Tendre une jambe en arrière sans que le bassin tourne ni que le dos se creuse.', zones: SHOULDERS_HANDS },
+  { id: 'cb2', name: 'Bird dog, jambes seules', family: 'coreBack', level: 2, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 3, cue: 'À quatre pattes, mains sous les épaules. Tendre une jambe en arrière sans que le bassin tourne ni que le dos se creuse.', zones: SHOULDERS_HANDS },
   { id: 'cb3', name: 'Bird dog, jambes seules, pause 5 s', family: 'coreBack', level: 3, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 8], perSide: true, secPerRep: 7, cue: 'Jambe tendue tenue 5 s, bassin immobile, respirer.', zones: SHOULDERS_HANDS },
   { id: 'cb4', name: 'Bird dog, jambes seules, genoux décollés', family: 'coreBack', level: 4, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 8], perSide: true, secPerRep: 5, cue: 'Genoux décollés de 2 cm. Tendre une jambe en arrière, l’autre genou reste en l’air, dos fixe.', zones: SHOULDERS_HANDS },
 ];
