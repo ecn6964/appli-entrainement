@@ -4,7 +4,7 @@
 
 import type { Exercise } from './types';
 
-export const LIBRARY_VERSION = 1;
+export const LIBRARY_VERSION = 2;
 
 const knee: Exercise[] = [
   { id: 'kb1', name: 'Assis-debout sur chaise', family: 'knee', track: 'bi', level: 1, mainMuscle: 'quadriceps', mode: 'reps', reps: [8, 12], secPerRep: 3, cue: 'Pieds largeur de hanches, se lever sans élan, s’asseoir lentement.', zones: ['genou'] },
@@ -82,6 +82,26 @@ const coreLat: Exercise[] = [
   { id: 'cl0', name: 'Bird dog, jambes seules', family: 'coreLat', level: 1, mainMuscle: 'obliques', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 4, cue: 'À quatre pattes, tendre une jambe en arrière sans que le bassin tourne.', zones: ['dos_lombaires'] },
 ];
 
+// Gainage arrière (programme.md §5.1) : aucun bras levé tant que le kiné n'a pas autorisé l'élévation avant.
+// À partir du niveau 2, appui sur les mains : exclu les jours où l'épaule est ménagée (retour au niveau 1, à plat ventre).
+const SHOULDERS_HANDS: Exercise['zones'] = ['dos_lombaires', 'poignets', 'epaule_droite', 'epaule_gauche'];
+const coreBack: Exercise[] = [
+  { id: 'cb1', name: 'Extension de hanche alternée à plat ventre', family: 'coreBack', level: 1, mainMuscle: 'lombaires', mode: 'reps', reps: [8, 12], perSide: true, secPerRep: 3, cue: 'Front sur un coussin, bras le long du corps. Lever une jambe tendue de 10 cm, 2 s en haut, sans cambrer.', zones: ['dos_lombaires'] },
+  { id: 'cb2', name: 'Bird dog, jambes seules', family: 'coreBack', level: 2, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 4, cue: 'À quatre pattes, mains sous les épaules. Tendre une jambe en arrière sans que le bassin tourne ni que le dos se creuse.', zones: SHOULDERS_HANDS },
+  { id: 'cb3', name: 'Bird dog, jambes seules, pause 5 s', family: 'coreBack', level: 3, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 8], perSide: true, secPerRep: 7, cue: 'Jambe tendue tenue 5 s, bassin immobile, respirer.', zones: SHOULDERS_HANDS },
+  { id: 'cb4', name: 'Bird dog, jambes seules, genoux décollés', family: 'coreBack', level: 4, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 8], perSide: true, secPerRep: 5, cue: 'Genoux décollés de 2 cm. Tendre une jambe en arrière, l’autre genou reste en l’air, dos fixe.', zones: SHOULDERS_HANDS },
+];
+
+// Ischios en flexion du genou (programme.md §5.1) : en chaussettes sur le parquet, ou talons sur une serviette.
+const hams: Exercise[] = [
+  { id: 'hm1', name: 'Pont tenu, talons éloignés', family: 'hams', level: 1, mainMuscle: 'ischios', mode: 'time', seconds: 20, cue: 'Talons loin des fesses, monter le bassin et tenir sans cambrer. Une crampe : on arrête.', zones: ['dos_lombaires', 'genou'] },
+  { id: 'hm2', name: 'Glissé de talons, descente seule', family: 'hams', level: 2, mainMuscle: 'ischios', mode: 'reps', reps: [5, 8], secPerRep: 6, cue: 'En pont, glisser les talons vers l’avant en 4 s, poser le bassin, ramener les pieds sans charge. Une crampe : on arrête.', zones: ['dos_lombaires', 'genou'] },
+  { id: 'hm3', name: 'Glissé de talons aller-retour, mi-amplitude', family: 'hams', level: 3, mainMuscle: 'ischios', mode: 'reps', reps: [6, 10], secPerRep: 4, cue: 'Bassin haut, talons qui glissent à mi-course puis reviennent.', zones: ['dos_lombaires', 'genou'] },
+  { id: 'hm4', name: 'Glissé de talons aller-retour', family: 'hams', level: 4, mainMuscle: 'ischios', mode: 'reps', reps: [6, 10], secPerRep: 4, cue: 'Bassin haut pendant tout l’aller-retour, sans cambrer.', zones: ['dos_lombaires', 'genou'] },
+  { id: 'hm5', name: 'Glissé de talons tempo 3-1-1', family: 'hams', level: 5, mainMuscle: 'ischios', mode: 'reps', reps: [8, 10], secPerRep: 5, cue: '3 s pour allonger les jambes, 1 s de pause, retour en 1 s.', zones: ['dos_lombaires', 'genou'] },
+  { id: 'hm6', name: 'Glissé de talon sur une jambe, descente seule', family: 'hams', level: 6, mainMuscle: 'ischios', mode: 'reps', reps: [5, 8], perSide: true, secPerRep: 6, cue: 'Une jambe en l’air, l’autre talon glisse en 4 s, bassin droit.', zones: ['dos_lombaires', 'genou'] },
+];
+
 const agility: Exercise[] = [
   { id: 'a1', name: 'Équilibre sur une jambe', family: 'agility', level: 1, mainMuscle: 'coordination', mode: 'time', seconds: 30, perSide: true, cue: 'En chaussures, près d’un appui, regard fixe.', zones: ['cheville'] },
   { id: 'a2', name: 'Équilibre sur une jambe, tête qui tourne', family: 'agility', level: 2, mainMuscle: 'coordination', mode: 'time', seconds: 30, perSide: true, cue: 'Tourner lentement la tête à droite et à gauche sans perdre l’appui.', zones: ['cheville'] },
@@ -130,7 +150,7 @@ export const RECOVERY: Exercise[] = [
   { id: 'v8', name: 'Respiration allongé', family: 'recovery', level: 1, mainMuscle: 'mobilite', mode: 'time', seconds: 240, cue: 'Inspirer 4 s, expirer 6 s.', zones: [] },
 ];
 
-export const LIBRARY: Exercise[] = [...knee, ...hip, ...push, ...pull, ...scap, ...coreFront, ...coreLat, ...agility, ...cardio];
+export const LIBRARY: Exercise[] = [...knee, ...hip, ...push, ...pull, ...scap, ...coreFront, ...coreLat, ...coreBack, ...hams, ...agility, ...cardio];
 
 export const ALL_EXERCISES: Exercise[] = [...LIBRARY, ...WARMUP, ...COOLDOWN, ...RECOVERY];
 

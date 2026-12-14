@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import { today, weeksSince } from '../engine/dates';
-import { levelsFromTests } from '../engine/levels';
+import { levelsFromTests, levelsOf } from '../engine/levels';
 import { PARAMS } from '../engine/params';
-import type { AppData, Levels, Profile, TestResults } from '../engine/types';
+import type { AppData, Profile, TestResults } from '../engine/types';
 import { Check, type Update } from './common';
 import { LevelsSummary } from './LevelsSummary';
 import { Parq } from './Onboarding';
@@ -22,7 +22,7 @@ export function ProfileScreen({ data, update, onLibrary }: { data: AppData; upda
   const [mode, setMode] = useState<'view' | 'tests' | 'parq'>('view');
   const [tests, setTests] = useState<TestResults>({ date: today() });
   const [saved, setSaved] = useState(false);
-  const levels = data.levels ?? (PARAMS.defaultLevels as Levels);
+  const levels = levelsOf(data);
   const save = (np: Profile) => { update((d) => ({ ...d, profile: np })); setSaved(true); setTimeout(() => setSaved(false), 2000); };
 
   if (mode === 'parq')
@@ -33,7 +33,8 @@ export function ProfileScreen({ data, update, onLibrary }: { data: AppData; upda
         <TestsForm data={data} tests={tests} onChange={setTests} />
         <button class="primary big" onClick={() => {
           const r = levelsFromTests(tests, data.profile!);
-          update((d) => ({ ...d, tests: [...d.tests, tests], levels: r.levels }));
+          // Gainage arrière et ischios n'ont pas de test : on garde leur niveau actuel.
+          update((d) => ({ ...d, tests: [...d.tests, tests], levels: { ...r.levels, coreBack: levels.coreBack, hams: levels.hams } }));
           setMode('view');
         }}>Enregistrer et recalculer les niveaux</button>
         <button class="ghost" onClick={() => setMode('view')}>Annuler</button>

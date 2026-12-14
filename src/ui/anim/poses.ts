@@ -107,6 +107,19 @@ const birdB = P(quadA, { k2: [60, 130], a2: [32, 128] });
 const catA = P(quadA, { m: [112, 120], h: [150, 142] });
 const cowB = P(quadA, { m: [112, 146], h: [152, 120] });
 
+// Gainage arrière (à plat ventre, tête à droite, bras le long du corps ; à quatre pattes)
+const proneArmsDown = P(proneA, { e1: [110, 177], w1: [92, 177], e2: [109, 178], w2: [91, 178] });
+const proneLegUp = P(proneArmsDown, { k2: [60, 170], a2: [34, 160] });
+const hoverA = P(quadA, { p: [86, 128], m: [112, 129], k1: [86, 172], k2: [85, 172] });
+const hoverB = P(hoverA, { k2: [60, 126], a2: [32, 124] });
+
+// Ischios (allongé sur le dos, tête à gauche)
+const hamHoldA = P(bridgeDown, { p: [105, 154], k1: [140, 152], a1: [172, 178], k2: [138, 153], a2: [170, 178] });
+const hamHoldB = P(hamHoldA, { p: [105, 151] });
+const slideOut: Pose = P(bridgeDown, { p: [105, 162], k1: [146, 166], a1: [184, 178], k2: [145, 167], a2: [183, 178] });
+const slideUniIn = P(bridgeUp, { k2: [135, 143], a2: [165, 138] });
+const slideUniOut = P(slideOut, { k2: [140, 150], a2: [172, 140] });
+
 // --- Agilité et cardio
 const balA = P(STAND, { k2: [114, 122], a2: [108, 150] });
 const balB = P(balA, { n: [102, 56], h: [102, 40] });
@@ -175,6 +188,12 @@ export const ANIMS: Record<string, Anim> = {
   pallof: { a: pallofA, b: pallofB, period: 4 },
   birdDog: { a: quadA, b: birdB, period: 4 },
   catCow: { a: catA, b: cowB, period: 5 },
+  proneHipExt: { a: proneArmsDown, b: proneLegUp, period: 3 },
+  birdDogPause: { a: quadA, b: birdB, period: 7 },
+  birdDogHover: { a: hoverA, b: hoverB, period: 5 },
+  hamBridgeHold: { a: hamHoldA, b: hamHoldB, period: 4 },
+  heelSlide: { a: bridgeUp, b: slideOut, period: 4 },
+  heelSlideUni: { a: slideUniIn, b: slideUniOut, period: 5 },
   balance: { a: balA, b: balB, period: 3 },
   balanceHead: { a: balA, b: balHeadB, period: 3 },
   quickFeet: { a: qfA, b: qfB, period: 0.5 },
@@ -205,6 +224,8 @@ export const ANIM_FOR: Record<string, keyof typeof ANIMS> = {
   s1: 'scapRetract', s2: 'externalRotation', s3: 'pullApart',
   cf1: 'deadBug', cf2: 'deadBug', cf3: 'plank', cf4: 'plank', cf5: 'plankLeg', cf6: 'bodySaw',
   cl1: 'sidePlankKnee', cl2: 'sidePlankKnee', cl3: 'sidePlank', cl4: 'sidePlank', cl5: 'pallof', cl6: 'sidePlankLeg', cl0: 'birdDog',
+  cb1: 'proneHipExt', cb2: 'birdDog', cb3: 'birdDogPause', cb4: 'birdDogHover',
+  hm1: 'hamBridgeHold', hm2: 'heelSlide', hm3: 'heelSlide', hm4: 'heelSlide', hm5: 'heelSlide', hm6: 'heelSlideUni',
   a1: 'balance', a2: 'balanceHead', a3: 'quickFeet', a4: 'shuffle', a5: 'shuffle', a6: 'quickFeet',
   c1: 'marchSlow', c2: 'march', c3: 'highKnees', c4: 'guardMove', c5: 'stepJack', c6: 'highKnees',
   w1: 'marchSlow', w2: 'hipCircles', w3: 'catCow', w4: 'openBook', w5: 'bridge', w6: 'scapRetract', w7: 'march',

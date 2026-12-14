@@ -9,8 +9,9 @@
 import { addDays } from './dates';
 import { byId } from './exercises';
 import { PARAMS } from './params';
+import { levelsOf } from './levels';
 import { familyLabel, resetAfterRegression } from './progress';
-import type { AppData, Family, ISODate, Levels, Readiness, Zone } from './types';
+import type { AppData, Family, ISODate, Readiness, Zone } from './types';
 
 const SHOULDERS: Zone[] = ['epaule_droite', 'epaule_gauche'];
 
@@ -66,7 +67,7 @@ export function applyMorningChecks(data: AppData, r: Readiness): { data: AppData
     profile = { ...profile, shoulderTier: profile.shoulderTier - 1, shoulderTierChangedOn: r.date };
   }
 
-  const before = data.levels ?? (PARAMS.defaultLevels as Levels);
+  const before = levelsOf(data);
   const levels = { ...before };
   for (const z of worseZones(r)) {
     if (already(z)) continue;

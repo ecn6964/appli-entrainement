@@ -2,8 +2,8 @@
 // programme.md §3 (structure), §4 (plan), §5-6 (intensité, périodisation), §10 (épaule).
 
 import { COOLDOWN, LIBRARY, RECOVERY, WARMUP } from './exercises';
-import { cycleWeek, DAY_NAMES, frDate, isIntroWeek, weekday, weeksSince } from './dates';
-import { agilityCap } from './levels';
+import { cycleWeek, DAY_NAMES, diffDays, frDate, isIntroWeek, weekday, weeksSince } from './dates';
+import { agilityCap, levelsOf } from './levels';
 import { clubSkipped } from './club';
 import { kineMoveFrom, kineMovesTo, swappedWith } from './kine';
 import { sportOf } from './decision';
@@ -23,13 +23,23 @@ interface Slot {
 const H = (family: Family, track?: 'bi' | 'uni'): Slot => ({ family, track, heavy: true });
 const Lt = (family: Family, track?: 'bi' | 'uni'): Slot => ({ family, track, heavy: false });
 
-/** Gabarits de blocs. Le gainage n'est jamais « lourd ». */
+/**
+ * Gabarits de blocs. Le gainage n'est jamais « lourd ».
+ * Paires d'antagonistes (programme.md §1.7) : poussée et tirage dans la même séance, quadriceps et extension de hanche aussi.
+ * Lundi : gainage arrière (bloc A) et ischios (bloc B, après l'introduction décalée, voir hamsUnlocked).
+ */
 export const TEMPLATES: Record<'lower' | 'upper' | 'full' | 'lowerLight', { A: Slot[]; B: Slot[] }> = {
-  lower: { A: [H('knee', 'bi'), Lt('coreFront'), H('hip', 'bi')], B: [H('knee', 'uni'), Lt('coreLat'), H('hip', 'uni')] },
+  lower: { A: [H('knee', 'bi'), Lt('coreBack'), H('hip', 'bi')], B: [H('knee', 'uni'), Lt('coreLat'), H('hams')] },
   upper: { A: [H('push'), Lt('coreFront'), H('pull')], B: [Lt('scap'), Lt('hip', 'uni'), Lt('coreLat')] },
   full: { A: [H('knee', 'bi'), H('push'), Lt('coreFront')], B: [H('pull'), H('hip', 'uni'), Lt('coreLat')] },
   lowerLight: { A: [Lt('knee', 'uni'), Lt('coreFront'), Lt('hip', 'bi')], B: [Lt('hip', 'uni'), Lt('coreLat'), Lt('knee', 'bi')] },
 };
+
+/** Les ischios arrivent 2 semaines après la première séance avec gainage arrière (règle 7 : une nouveauté à la fois). */
+export function hamsUnlocked(data: AppData, date: ISODate): boolean {
+  const first = data.sessions.filter((s) => s.families?.includes('coreBack')).map((s) => s.date).sort()[0];
+  return !!first && diffDays(date, first) >= PARAMS.hamsAfterDays;
+}
 
 export const DAY_LABELS: Record<DayType, string> = {
   lower: 'Bas du corps, tronc et agilité',
@@ -115,6 +125,7 @@ export function effectiveLevel(family: Family, ctx: Ctx, week: number): number {
   if (family === 'pull') lvl = Math.min(lvl, PARAMS.shoulder.pullLevelForTier[tier]);
   if (family === 'scap') lvl = tier >= 3 ? 3 : 2;
   if (family === 'agility') lvl = Math.min(lvl, agilityCap(ctx.profile));
+  if (family === 'coreBack') lvl = Math.min(lvl, tier >= 3 ? PARAMS.coreBack.maxLevel : PARAMS.coreBack.maxLevelBelowTier3);
   return Math.max(1, Math.min(6, lvl));
 }
 
@@ -177,7 +188,7 @@ function warmupBlock(profile: Profile): Block {
 
 export function generateSession(data: AppData, date: ISODate, decision: DailyDecision): GeneratedSession | null {
   const profile = data.profile!;
-  const levels = data.levels ?? (PARAMS.defaultLevels as Levels);
+  const levels = levelsOf(data);
   const week = cycleWeek(profile.cycleStart, date, PARAMS.cycle.lengthWeeks);
   const reasons = [...decision.reasons];
   const planned = plannedDay(data, date);
@@ -224,11 +235,13 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
   const tpl = TEMPLATES[dayType as keyof typeof TEMPLATES];
   const build = (slots: Slot[]): PlannedItem[] => {
     const out: PlannedItem[] = [];
-    for (const s of slots) {
+    for (const slot of slots) {
+      // Avant leur introduction, les ischios laissent la place au pont sur une jambe (ancien gabarit).
+      const s = slot.family === 'hams' && !hamsUnlocked(data, date) ? H('hip', 'uni') : slot;
       const isUpper = s.family === 'push' || s.family === 'pull' || s.family === 'scap';
       if (isUpper && (dropUpper || !decision.allowUpper)) continue;
       let lvl = effectiveLevel(s.family, ctx, absWeek);
-      if (!s.heavy && s.family !== 'coreFront' && s.family !== 'coreLat' && !isUpper) lvl = Math.max(1, lvl - 1);
+      if (!s.heavy && s.family !== 'coreFront' && s.family !== 'coreLat' && s.family !== 'coreBack' && !isUpper) lvl = Math.max(1, lvl - 1);
       const e = resolve(s.family, s.track, lvl, ctx);
       if (!e) continue;
       if (out.some((o) => o.exercise.id === e.id)) continue;
@@ -316,7 +329,7 @@ export function generateSession(data: AppData, date: ISODate, decision: DailyDec
  */
 function mobilitySession(data: AppData, date: ISODate, decision: DailyDecision, intensity: Intensity, week: number, reasons: string[]): GeneratedSession {
   const profile = data.profile!;
-  const levels = data.levels ?? (PARAMS.defaultLevels as Levels);
+  const levels = levelsOf(data);
   const ctx: Ctx = { profile, levels, excluded: new Set(decision.excludedZones), noHeadRisk: decision.noHeadRisk };
   const M = PARAMS.session.mobilityCardio;
   const deload = intensity === 'deload';
@@ -357,7 +370,7 @@ export function hasConsecutiveSameMuscle(s: GeneratedSession): boolean {
 /** Variante plus facile d'un exercice (bouton « trop dur », douleur 4-5, palier épaule −1). */
 export function easierVariant(e: Exercise, data: AppData, excludedZones: Zone[] = [], noHeadRisk = false): Exercise | null {
   if (e.family === 'warmup' || e.family === 'cooldown' || e.family === 'recovery') return null;
-  const ctx: Ctx = { profile: data.profile!, levels: data.levels ?? (PARAMS.defaultLevels as Levels), excluded: new Set(excludedZones), noHeadRisk };
+  const ctx: Ctx = { profile: data.profile!, levels: levelsOf(data), excluded: new Set(excludedZones), noHeadRisk };
   if (e.level <= 1) return null;
   const alt = resolve(e.family as Family, e.track, e.level - 1, ctx);
   return alt && alt.id !== e.id && alt.level < e.level ? alt : null;

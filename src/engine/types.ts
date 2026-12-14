@@ -14,6 +14,8 @@ export type Family =
   | 'scap' // omoplates / rotateurs (accessoire de tirage)
   | 'coreFront' // gainage anti-extension
   | 'coreLat' // gainage latéral / anti-rotation
+  | 'coreBack' // gainage arrière : lombaires, extension de hanche (programme.md §5.1)
+  | 'hams' // ischios en flexion du genou (programme.md §5.1)
   | 'agility'
   | 'cardio';
 
@@ -38,6 +40,7 @@ export type Muscle =
   | 'coiffe'
   | 'abdominaux'
   | 'obliques'
+  | 'lombaires'
   | 'cardio'
   | 'coordination'
   | 'mobilite';
@@ -221,6 +224,8 @@ export interface SessionLog {
   stoppedBySignal?: string;
   tooHard: string[]; // ids d'exercices
   completed: boolean;
+  /** Familles de force présentes dans la séance (introduction décalée des nouvelles familles). */
+  families?: Family[];
 }
 
 export interface RestLog {

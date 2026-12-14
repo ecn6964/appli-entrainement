@@ -61,7 +61,7 @@ describe('sécurité', () => {
     expect(s).toBeNull();
   });
   it('coup à la tête → pas d’intensité haute ni d’exercice à réaction (règle 4)', () => {
-    const d = data({ concussion: { since: MONDAY, symptomsGone: false, medicalOk: false }, levels: { knee: 3, hip: 3, push: 6, pull: 3, scap: 2, coreFront: 3, coreLat: 2, agility: 6, cardio: 6 } }, { cardiacCheckDone: true });
+    const d = data({ concussion: { since: MONDAY, symptomsGone: false, medicalOk: false }, levels: { knee: 3, hip: 3, push: 6, pull: 3, scap: 2, coreFront: 3, coreLat: 2, coreBack: 2, hams: 2, agility: 6, cardio: 6 } }, { cardiacCheckDone: true });
     const { dec, s } = sessionOn(d, MONDAY);
     expect(dec.noHighIntensity).toBe(true);
     const ids = s!.blocks.flatMap((b) => b.items.map((i) => i.exercise));
@@ -136,8 +136,8 @@ describe('structure des séances (spec §6)', () => {
   const cases: [string, AppData][] = [
     ['standard', data()],
     ['sans bandes', data({}, { equipment: { bands: false, anchor: false, step: false, mat: true } })],
-    ['débutant', data({ levels: { knee: 1, hip: 1, push: 1, pull: 1, scap: 1, coreFront: 1, coreLat: 1, agility: 1, cardio: 1 } }, { shoulderTier: 1 })],
-    ['avancé', data({ levels: { knee: 6, hip: 6, push: 6, pull: 5, scap: 3, coreFront: 6, coreLat: 6, agility: 6, cardio: 6 } }, { cardiacCheckDone: true })],
+    ['débutant', data({ levels: { knee: 1, hip: 1, push: 1, pull: 1, scap: 1, coreFront: 1, coreLat: 1, coreBack: 1, hams: 1, agility: 1, cardio: 1 } }, { shoulderTier: 1 })],
+    ['avancé', data({ levels: { knee: 6, hip: 6, push: 6, pull: 5, scap: 3, coreFront: 6, coreLat: 6, coreBack: 4, hams: 6, agility: 6, cardio: 6 } }, { cardiacCheckDone: true })],
     ['avec exercices du kiné', data({}, { kineExercises: [{ name: 'Rotations externes kiné', minutes: 3 }] })],
     ['plan 4 + 1 en semaine 6', data({}, { planMode: '4+1' })],
   ];
@@ -177,7 +177,7 @@ describe('structure des séances (spec §6)', () => {
     expect(s!.intensity).toBe('deload');
   });
   it('agilité limitée sur sol glissant', () => {
-    const d = data({ levels: { knee: 3, hip: 3, push: 6, pull: 3, scap: 2, coreFront: 3, coreLat: 2, agility: 6, cardio: 3 } }, { slipperyFloor: true });
+    const d = data({ levels: { knee: 3, hip: 3, push: 6, pull: 3, scap: 2, coreFront: 3, coreLat: 2, coreBack: 2, hams: 2, agility: 6, cardio: 3 } }, { slipperyFloor: true });
     const { s } = sessionOn(d, MONDAY);
     const agi = s!.blocks.flatMap((b) => b.items).find((i) => i.exercise.family === 'agility')!;
     expect(agi.exercise.level).toBeLessThanOrEqual(4);

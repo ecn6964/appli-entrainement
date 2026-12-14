@@ -5,7 +5,7 @@ import { Figure } from './anim/Figure';
 import { FAMILY_LABELS } from './LevelsSummary';
 
 const GROUPS: [string, Exercise[]][] = [
-  ...(['knee', 'hip', 'push', 'pull', 'scap', 'coreFront', 'coreLat', 'agility', 'cardio'] as const).map((f) => [FAMILY_LABELS[f], LIBRARY.filter((e) => e.family === f)] as [string, Exercise[]]),
+  ...(['knee', 'hip', 'push', 'pull', 'scap', 'coreFront', 'coreLat', 'coreBack', 'hams', 'agility', 'cardio'] as const).map((f) => [FAMILY_LABELS[f], LIBRARY.filter((e) => e.family === f)] as [string, Exercise[]]),
   ['Échauffement', WARMUP], ['Retour au calme', COOLDOWN], ['Récupération active', RECOVERY],
 ];
 

@@ -8,9 +8,9 @@ import { PARAMS } from './params';
 import type { AppData, Exercise, Family, FamilyProgress, GeneratedSession, ISODate, Levels, PlannedItem } from './types';
 
 /** Familles qui progressent automatiquement. Agilité et cardio : plus tard (progression par durée puis ratio). */
-export const PROGRESSING: Family[] = ['knee', 'hip', 'push', 'pull', 'scap', 'coreFront', 'coreLat'];
+export const PROGRESSING: Family[] = ['knee', 'hip', 'push', 'pull', 'scap', 'coreFront', 'coreLat', 'coreBack', 'hams'];
 /** Familles qui chargent l'épaule : montée de niveau seulement si l'épaule est restée sous 3/10 pendant 2 semaines. */
-const SHOULDER_LOADED: Family[] = ['push', 'pull', 'scap', 'coreLat'];
+const SHOULDER_LOADED: Family[] = ['push', 'pull', 'scap', 'coreLat', 'coreBack'];
 
 export function stepOf(data: AppData, f: Family): number {
   return data.progress?.[f]?.step ?? 0;
@@ -43,7 +43,7 @@ function countingItems(s: GeneratedSession): PlannedItem[] {
     for (const it of b.items) {
       const f = it.exercise.family as Family;
       if (!PROGRESSING.includes(f)) continue;
-      if (it.heavy || f === 'coreFront' || f === 'coreLat' || f === 'scap') out.push(it);
+      if (it.heavy || f === 'coreFront' || f === 'coreLat' || f === 'coreBack' || f === 'scap') out.push(it);
     }
   }
   return out;
@@ -159,7 +159,7 @@ export function resetAfterRegression(progress: Partial<Record<Family, FamilyProg
 
 const LABELS: Record<Family, string> = {
   knee: 'Jambes (genou)', hip: 'Hanches', push: 'Poussée', pull: 'Tirage', scap: 'Omoplates',
-  coreFront: 'Gainage', coreLat: 'Gainage latéral', agility: 'Agilité', cardio: 'Cardio',
+  coreFront: 'Gainage', coreLat: 'Gainage latéral', coreBack: 'Gainage arrière', hams: 'Ischios', agility: 'Agilité', cardio: 'Cardio',
 };
 export function familyLabel(f: Family): string {
   return LABELS[f];

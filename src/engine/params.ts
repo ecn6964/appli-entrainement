@@ -147,7 +147,11 @@ export const PARAMS = {
   asymmetryFlag: 0.15, // [H] écart > 15 % signalé
 
   /** Niveaux par défaut si les tests ne sont pas faits (dépistage « oui » sans avis médical). */
-  defaultLevels: { knee: 2, hip: 2, push: 5, pull: 2, scap: 1, coreFront: 2, coreLat: 1, agility: 1, cardio: 1 } as Record<Family, number>,
+  defaultLevels: { knee: 2, hip: 2, push: 5, pull: 2, scap: 1, coreFront: 2, coreLat: 1, coreBack: 1, hams: 1, agility: 1, cardio: 1 } as Record<Family, number>,
+  /** Ischios introduits ce nombre de jours après la première séance avec gainage arrière (règle 7, programme.md §5.1). */
+  hamsAfterDays: 14,
+  /** Gainage arrière : niveau maximal (pas de bras levé) et niveau maximal sous le palier d'épaule 3 (appui genoux décollés). */
+  coreBack: { maxLevel: 4, maxLevelBelowTier3: 3 },
 
   /** Lecteur de séance. */
   player: {
