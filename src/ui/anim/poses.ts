@@ -188,6 +188,7 @@ export const ANIMS: Record<string, Anim> = {
   pallof: { a: pallofA, b: pallofB, period: 4 },
   birdDog: { a: quadA, b: birdB, period: 4 },
   catCow: { a: catA, b: cowB, period: 5 },
+  supineBreath: { a: bridgeDown, b: P(bridgeDown, { p: [105, 174], n: [55, 173] }), period: 5 },
   proneHipExt: { a: proneArmsDown, b: proneLegUp, period: 3 },
   birdDogPause: { a: quadA, b: birdB, period: 7 },
   birdDogHover: { a: hoverA, b: hoverB, period: 5 },
@@ -228,7 +229,7 @@ export const ANIM_FOR: Record<string, keyof typeof ANIMS> = {
   hm1: 'hamBridgeHold', hm2: 'heelSlide', hm3: 'heelSlide', hm4: 'heelSlide', hm5: 'heelSlide', hm6: 'heelSlideUni',
   a1: 'balance', a2: 'balanceHead', a3: 'quickFeet', a4: 'shuffle', a5: 'shuffle', a6: 'quickFeet',
   c1: 'marchSlow', c2: 'march', c3: 'highKnees', c4: 'guardMove', c5: 'stepJack', c6: 'highKnees',
-  w1: 'marchSlow', w2: 'hipCircles', w3: 'catCow', w4: 'openBook', w5: 'bridge', w6: 'scapRetract', w7: 'march',
+  w1: 'marchSlow', w2: 'hipCircles', w3: 'catCow', w4: 'openBook', w5: 'bridge', w6: 'scapRetract', w7: 'march', w8: 'supineBreath',
   d1: 'hipFlexor', d2: 'forwardFold', d3: 'calfWall', d4: 'breathing', d5: 'deepSquat', d6: 'kneeWall',
   v1: 'marchSlow', v2: 'catCow', v3: 'openBook', v4: 'hipCircles', v5: 'bridge', v6: 'hipFlexor', v7: 'kneeWall', v8: 'breathing',
 };

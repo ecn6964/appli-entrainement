@@ -127,3 +127,24 @@ describe('gainage arrière et ischios (programme §5.1)', () => {
     }
   });
 });
+
+describe('transverse (decisions.md 2026-12-15)', () => {
+  it('chaque séance de force commence par l’activation du transverse, sans charge sur l’épaule', () => {
+    const d = withCoreBackLog(data());
+    for (let i = 0; i < 28; i++) {
+      const date = addDays(MONDAY, i);
+      const s = sessionOn(d, date);
+      if (!s || s.intensity === 'recovery') continue;
+      const w = s.blocks.find((b) => b.key === 'warmup')!;
+      const w8 = w.items.find((it) => it.exercise.id === 'w8');
+      expect(w8, `${date} ${s.dayType}`).toBeDefined();
+      expect(w8!.exercise.zones).toEqual([]);
+    }
+  });
+  it('les gainages rappellent la consigne de respiration', async () => {
+    const { LIBRARY } = await import('../src/engine/exercises');
+    const core = LIBRARY.filter((e) => e.family === 'coreFront' || e.id === 'cl0' || (e.family === 'coreBack' && e.level >= 2));
+    expect(core.length).toBe(10);
+    for (const e of core) expect(e.cue, e.id).toContain('sans bloquer la respiration');
+  });
+});

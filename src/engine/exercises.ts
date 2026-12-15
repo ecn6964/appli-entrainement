@@ -4,7 +4,7 @@
 
 import type { Exercise } from './types';
 
-export const LIBRARY_VERSION = 2;
+export const LIBRARY_VERSION = 3;
 
 const knee: Exercise[] = [
   { id: 'kb1', name: 'Assis-debout sur chaise', family: 'knee', track: 'bi', level: 1, mainMuscle: 'quadriceps', mode: 'reps', reps: [8, 12], secPerRep: 3, cue: 'Pieds largeur de hanches, se lever sans élan, s’asseoir lentement.', zones: ['genou'] },
@@ -63,12 +63,12 @@ const scap: Exercise[] = [
 ];
 
 const coreFront: Exercise[] = [
-  { id: 'cf1', name: 'Dead bug, jambes seules', family: 'coreFront', level: 1, mainMuscle: 'abdominaux', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 3, cue: 'Dos plaqué au sol, bras vers le plafond, descendre une jambe lentement.', zones: ['dos_lombaires'] },
-  { id: 'cf2', name: 'Dead bug, jambe tendue', family: 'coreFront', level: 2, mainMuscle: 'abdominaux', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 4, cue: 'Bas du dos collé au sol pendant que la jambe s’allonge.', zones: ['dos_lombaires'] },
-  { id: 'cf3', name: 'Planche sur les avant-bras', family: 'coreFront', level: 3, mainMuscle: 'abdominaux', mode: 'time', seconds: 30, cue: 'Coudes sous les épaules, fessiers serrés, arrêt au premier creux du dos.', zones: ['dos_lombaires'] },
-  { id: 'cf4', name: 'Planche sur les avant-bras', family: 'coreFront', level: 4, mainMuscle: 'abdominaux', mode: 'time', seconds: 45, cue: 'Respirer, corps en ligne droite, arrêt au premier creux du dos.', zones: ['dos_lombaires'] },
-  { id: 'cf5', name: 'Planche avant-bras, lever de jambe alterné', family: 'coreFront', level: 5, mainMuscle: 'abdominaux', mode: 'time', seconds: 40, cue: 'Lever une jambe 2 s sans que le bassin tourne.', zones: ['dos_lombaires'] },
-  { id: 'cf6', name: 'Planche avant-bras, petits glissements', family: 'coreFront', level: 6, mainMuscle: 'abdominaux', mode: 'time', seconds: 40, cue: 'Avancer et reculer le corps de 5 cm sur les avant-bras, dos fixe.', zones: ['dos_lombaires'] },
+  { id: 'cf1', name: 'Dead bug, jambes seules', family: 'coreFront', level: 1, mainMuscle: 'abdominaux', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 3, cue: 'Dos plaqué au sol, bras vers le plafond, descendre une jambe lentement. Bas du ventre légèrement rentré, sans bloquer la respiration.', zones: ['dos_lombaires'] },
+  { id: 'cf2', name: 'Dead bug, jambe tendue', family: 'coreFront', level: 2, mainMuscle: 'abdominaux', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 4, cue: 'Bas du dos collé au sol pendant que la jambe s’allonge. Bas du ventre légèrement rentré, sans bloquer la respiration.', zones: ['dos_lombaires'] },
+  { id: 'cf3', name: 'Planche sur les avant-bras', family: 'coreFront', level: 3, mainMuscle: 'abdominaux', mode: 'time', seconds: 30, cue: 'Coudes sous les épaules, fessiers serrés, arrêt au premier creux du dos. Bas du ventre légèrement rentré, sans bloquer la respiration.', zones: ['dos_lombaires'] },
+  { id: 'cf4', name: 'Planche sur les avant-bras', family: 'coreFront', level: 4, mainMuscle: 'abdominaux', mode: 'time', seconds: 45, cue: 'Respirer, corps en ligne droite, arrêt au premier creux du dos. Bas du ventre légèrement rentré, sans bloquer la respiration.', zones: ['dos_lombaires'] },
+  { id: 'cf5', name: 'Planche avant-bras, lever de jambe alterné', family: 'coreFront', level: 5, mainMuscle: 'abdominaux', mode: 'time', seconds: 40, cue: 'Lever une jambe 2 s sans que le bassin tourne. Bas du ventre légèrement rentré, sans bloquer la respiration.', zones: ['dos_lombaires'] },
+  { id: 'cf6', name: 'Planche avant-bras, petits glissements', family: 'coreFront', level: 6, mainMuscle: 'abdominaux', mode: 'time', seconds: 40, cue: 'Avancer et reculer le corps de 5 cm sur les avant-bras, dos fixe. Bas du ventre légèrement rentré, sans bloquer la respiration.', zones: ['dos_lombaires'] },
 ];
 
 const coreLat: Exercise[] = [
@@ -79,7 +79,7 @@ const coreLat: Exercise[] = [
   { id: 'cl5', name: 'Pallof press à la bande', family: 'coreLat', level: 5, mainMuscle: 'obliques', mode: 'reps', reps: [8, 12], perSide: true, secPerRep: 4, cue: 'Bande à hauteur de poitrine, tendre les bras devant sans tourner le buste.', zones: ['epaule_droite', 'epaule_gauche'], needsBand: true, needsAnchor: true },
   { id: 'cl6', name: 'Planche latérale, jambe levée', family: 'coreLat', level: 6, mainMuscle: 'obliques', mode: 'time', seconds: 25, perSide: true, cue: 'Jambe du dessus levée, bassin qui ne descend pas.', zones: ['epaule_droite', 'epaule_gauche'] },
   // Repli sans appui sur l'épaule
-  { id: 'cl0', name: 'Bird dog, jambes seules', family: 'coreLat', level: 1, mainMuscle: 'obliques', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 4, cue: 'À quatre pattes, tendre une jambe en arrière sans que le bassin tourne.', zones: ['dos_lombaires'] },
+  { id: 'cl0', name: 'Bird dog, jambes seules', family: 'coreLat', level: 1, mainMuscle: 'obliques', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 4, cue: 'À quatre pattes, tendre une jambe en arrière sans que le bassin tourne. Bas du ventre légèrement rentré, sans bloquer la respiration.', zones: ['dos_lombaires'] },
 ];
 
 // Gainage arrière (programme.md §5.1) : aucun bras levé tant que le kiné n'a pas autorisé l'élévation avant.
@@ -87,9 +87,9 @@ const coreLat: Exercise[] = [
 const SHOULDERS_HANDS: Exercise['zones'] = ['dos_lombaires', 'poignets', 'epaule_droite', 'epaule_gauche'];
 const coreBack: Exercise[] = [
   { id: 'cb1', name: 'Extension de hanche alternée à plat ventre', family: 'coreBack', level: 1, mainMuscle: 'lombaires', mode: 'reps', reps: [8, 12], perSide: true, secPerRep: 3, cue: 'Front sur un coussin, bras le long du corps. Lever une jambe tendue de 10 cm, 2 s en haut, sans cambrer.', zones: ['dos_lombaires'] },
-  { id: 'cb2', name: 'Bird dog, jambes seules', family: 'coreBack', level: 2, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 3, cue: 'À quatre pattes, mains sous les épaules. Tendre une jambe en arrière sans que le bassin tourne ni que le dos se creuse.', zones: SHOULDERS_HANDS },
-  { id: 'cb3', name: 'Bird dog, jambes seules, pause 5 s', family: 'coreBack', level: 3, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 8], perSide: true, secPerRep: 7, cue: 'Jambe tendue tenue 5 s, bassin immobile, respirer.', zones: SHOULDERS_HANDS },
-  { id: 'cb4', name: 'Bird dog, jambes seules, genoux décollés', family: 'coreBack', level: 4, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 8], perSide: true, secPerRep: 5, cue: 'Genoux décollés de 2 cm. Tendre une jambe en arrière, l’autre genou reste en l’air, dos fixe.', zones: SHOULDERS_HANDS },
+  { id: 'cb2', name: 'Bird dog, jambes seules', family: 'coreBack', level: 2, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 10], perSide: true, secPerRep: 3, cue: 'À quatre pattes, mains sous les épaules. Tendre une jambe en arrière sans que le bassin tourne ni que le dos se creuse. Bas du ventre légèrement rentré, sans bloquer la respiration.', zones: SHOULDERS_HANDS },
+  { id: 'cb3', name: 'Bird dog, jambes seules, pause 5 s', family: 'coreBack', level: 3, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 8], perSide: true, secPerRep: 7, cue: 'Jambe tendue tenue 5 s, bassin immobile, respirer. Bas du ventre légèrement rentré, sans bloquer la respiration.', zones: SHOULDERS_HANDS },
+  { id: 'cb4', name: 'Bird dog, jambes seules, genoux décollés', family: 'coreBack', level: 4, mainMuscle: 'lombaires', mode: 'reps', reps: [6, 8], perSide: true, secPerRep: 5, cue: 'Genoux décollés de 2 cm. Tendre une jambe en arrière, l’autre genou reste en l’air, dos fixe. Bas du ventre légèrement rentré, sans bloquer la respiration.', zones: SHOULDERS_HANDS },
 ];
 
 // Ischios en flexion du genou (programme.md §5.1) : en chaussettes sur le parquet, ou talons sur une serviette.
@@ -121,10 +121,12 @@ const cardio: Exercise[] = [
 ];
 
 export const WARMUP: Exercise[] = [
-  { id: 'w1', name: 'Marche sur place, bras relâchés', family: 'warmup', level: 1, mainMuscle: 'cardio', mode: 'time', seconds: 60, cue: 'Monter doucement le rythme.', zones: [] },
-  { id: 'w2', name: 'Cercles de hanches', family: 'warmup', level: 1, mainMuscle: 'mobilite', mode: 'time', seconds: 45, cue: 'Grands cercles lents, dans les deux sens.', zones: [] },
+  { id: 'w1', name: 'Marche sur place, bras relâchés', family: 'warmup', level: 1, mainMuscle: 'cardio', mode: 'time', seconds: 45, cue: 'Monter doucement le rythme.', zones: [] },
+  { id: 'w2', name: 'Cercles de hanches', family: 'warmup', level: 1, mainMuscle: 'mobilite', mode: 'time', seconds: 30, cue: 'Grands cercles lents, dans les deux sens.', zones: [] },
   { id: 'w3', name: 'Dos rond, dos creux à quatre pattes', family: 'warmup', level: 1, mainMuscle: 'mobilite', mode: 'time', seconds: 45, cue: 'Mouvement lent, vertèbre par vertèbre.', zones: [] },
   { id: 'w4', name: 'Ouverture thoracique sur le côté', family: 'warmup', level: 1, mainMuscle: 'mobilite', mode: 'time', seconds: 60, perSide: true, cue: 'Allongé sur le côté, ouvrir le bras du dessus sans forcer l’épaule.', zones: [] },
+  // Activation du transverse (programme.md §3, decisions.md 2026-12-15) : sur le dos, aucune charge sur l'épaule.
+  { id: 'w8', name: 'Respiration, ventre rentré', family: 'warmup', level: 1, mainMuscle: 'abdominaux', mode: 'time', seconds: 45, cue: 'Sur le dos, genoux pliés. Expirer lentement en rentrant doucement le bas du ventre, tenir 5 s sans bloquer la respiration, bassin immobile. 6 à 8 fois.', zones: [] },
   { id: 'w5', name: 'Pont fessier lent (activation)', family: 'warmup', level: 1, mainMuscle: 'fessiers', mode: 'time', seconds: 45, cue: '10 ponts lents, serrer en haut.', zones: [] },
   { id: 'w6', name: 'Rétraction des omoplates', family: 'warmup', level: 1, mainMuscle: 'coiffe', mode: 'time', seconds: 30, cue: 'Bras le long du corps, serrer 2 s, relâcher.', zones: [] },
   { id: 'w7', name: 'Montées de genoux progressives', family: 'warmup', level: 1, mainMuscle: 'cardio', mode: 'time', seconds: 45, cue: 'De la marche vers un rythme modéré, sans sauter.', zones: [] },
