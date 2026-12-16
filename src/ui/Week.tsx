@@ -32,7 +32,7 @@ export function weekTimeLines(wt: { home: number; club: number; ahead: number },
   return out;
 }
 
-export function Week({ data, update }: { data: AppData; update: Update }) {
+export function Week({ data, update, onEditClub }: { data: AppData; update: Update; onEditClub: (id: string) => void }) {
   const p = data.profile!;
   const t = today();
   const [offset, setOffset] = useState(0);
@@ -149,10 +149,15 @@ export function Week({ data, update }: { data: AppData; update: Update }) {
           </div>
         ))}
 
+        {kr.map((k) => (
+          <div class="row" style={{ alignItems: 'center' }}>
+            <p style={{ margin: 0, flex: 1 }}>✓ {sportOf(p)} · {k.minutes} min · effort {k.rpe}/10{k.sparring ? ' · sparring' : ''}{k.headKnock ? ' · coup à la tête' : ''}{k.editedOn ? <small class="muted"> · corrigée le {fromISO(k.editedOn).toLocaleDateString('fr-FR')}</small> : null}</p>
+            <button class="small" onClick={() => onEditClub(k.id)}>Modifier</button>
+          </div>
+        ))}
         {sel < t && (
           <>
             {ses.map((s) => <p>✓ {DAY_LABELS[s.dayType]} · {s.actualMinutes} min · effort {s.rpe}/10{s.pain ? ` · douleur ${s.pain}/10` : ''}</p>)}
-            {kr.map((k) => <p>✓ {sportOf(p)} · {k.minutes} min · effort {k.rpe}/10</p>)}
             {rested && <p>✓ Repos</p>}
             {ses.length + kr.length === 0 && !rested && <p class="muted">Rien d’enregistré. Prévu : {DAY_LABELS[pv.planned]}.</p>}
           </>
