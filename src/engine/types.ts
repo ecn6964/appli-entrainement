@@ -182,6 +182,8 @@ export interface ClubLog {
   rpe: number;
   sparring: boolean;
   headKnock: boolean;
+  /** Date de la dernière correction. Absent = jamais corrigée. */
+  editedOn?: ISODate;
 }
 
 /** Séance de club habituelle qui n'a pas eu lieu ce jour-là (rien à rattraper). */
@@ -237,6 +239,8 @@ export interface ConcussionState {
   since: ISODate;
   symptomsGone: boolean;
   medicalOk: boolean;
+  /** Séance de club qui a déclenché la restriction. Absent dans les données antérieures. */
+  fromClubId?: string;
 }
 
 /** Séance arrêtée par un signal d'alerte : aucune séance tant que la reprise n'est pas validée (règles 1 et 2). */
