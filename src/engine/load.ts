@@ -1,5 +1,6 @@
 // Charge d'entraînement (programme.md §7) : sRPE = RPE × minutes (Foster, 2001).
 
+import { clubMissedIn, clubMissedWindows } from './absences';
 import { addDays, diffDays } from './dates';
 import { PARAMS } from './params';
 import { isDeloadDay } from './schedule';
@@ -36,10 +37,19 @@ export function rollingWeekLoad(data: AppData, end: ISODate): number {
  * surtout en décharge (4 jours sur 7 ou plus) n'entre donc pas dans la moyenne : on remonte d'une semaine
  * de plus (au plus `load.chronicLookbackWeeks`). Sinon, chaque décharge abaissait la moyenne et le plafond
  * allégeait les séances normales des semaines suivantes (decisions.md, 2026-12-14).
+ * Même logique pour 1 ou 2 semaines sans club (decisions.md, 2026-12-22). À partir de 3 sur la période,
+ * toutes comptent : la moyenne baisse vraiment et la reprise est progressive.
  */
 export function chronicWeeklyAverage(data: AppData, end: ISODate): number | null {
   const first = earliestLog(data);
   if (!first || diffDays(end, first) < 14) return null;
+  const missed = clubMissedWindows(data, end);
+  const skipMissed = missed > 0 && missed <= PARAMS.load.clubMissedWeeksExcludedMax;
+  // Sans autre semaine de référence (tout début), on garde les semaines sans club : le plafond ne disparaît jamais.
+  return (skipMissed ? averageBefore(data, end, first, true) : null) ?? averageBefore(data, end, first, false);
+}
+
+function averageBefore(data: AppData, end: ISODate, first: ISODate, skipMissed: boolean): number | null {
   let t = 0;
   let weeks = 0;
   for (let w = 1; w <= PARAMS.load.chronicLookbackWeeks && weeks < PARAMS.load.chronicWeeks; w++) {
@@ -47,6 +57,7 @@ export function chronicWeeklyAverage(data: AppData, end: ISODate): number | null
     // Fenêtre commencée avant le premier enregistrement : incomplète, elle sous-estimerait la moyenne.
     if (diffDays(addDays(wEnd, -6), first) < 0) break;
     if (deloadDaysIn(data, wEnd) >= 4) continue;
+    if (skipMissed && clubMissedIn(data, wEnd)) continue;
     t += rollingWeekLoad(data, wEnd);
     weeks++;
   }

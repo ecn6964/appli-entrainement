@@ -1,6 +1,7 @@
 // Décision du jour : questionnaire + sport en club + historique → s'entraîner, alléger, récupérer, se reposer.
 // programme.md §4 (placement), §7 (charge), §8 (questionnaire), §10 (épaule) ; règles de sécurité 3 à 6.
 
+import { clubMissedWindows } from './absences';
 import { addDays, diffDays, frDate, mondayOf } from './dates';
 import { clubExpected, clubSkipped } from './club';
 import { kineOn } from './kine';
@@ -188,6 +189,9 @@ export function decideDay(data: AppData, date: ISODate, r: Readiness, plannedLoa
     if (week > chronic * (1 + PARAMS.load.weeklyIncreaseMax)) {
       verdict = worst(verdict, 'light');
       reasons.push(`Charge des 7 derniers jours au-dessus de +${Math.round(PARAMS.load.weeklyIncreaseMax * 100)} % de ta moyenne des 4 semaines : séance allégée.`);
+      const missed = clubMissedWindows(data, addDays(date, -1));
+      if (missed > PARAMS.load.clubMissedWeeksExcludedMax)
+        reasons.push(`${missed} semaines sans ${sportOf(profile)} récemment : reprise progressive, tes séances redeviennent normales au fil des semaines.`);
     }
   }
 

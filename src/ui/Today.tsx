@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { addDays, DAY_NAMES, diffDays, frDate, today, weekday, cycleWeek } from '../engine/dates';
+import { clubReturnAfter, kineCancelledInARow, shoulderProgressPaused } from '../engine/absences';
 import { readinessScore, sportOf, stopLockActive, type ReadinessColor } from '../engine/decision';
 import { activeDeload, cancelDeload } from '../engine/deload';
 import { DAY_LABELS, decideAndGenerate, plannedDay } from '../engine/generate';
@@ -66,8 +67,14 @@ export function Today({ data, update, go, start }: {
         : <div><p style={{ margin: '6px 0' }}>Sûr ? Les signaux de fatigue restent là.</p><div class="row"><button class="small" onClick={() => setConfirmCancel(false)}>Garder la décharge</button><button class="small" onClick={() => { update((d) => cancelDeload(d, deload, date)); setConfirmCancel(false); }}>Confirmer l’annulation</button></div></div>}
     </div>);
   }
+  const clubGap = clubToday ? clubReturnAfter(data, date) : null;
+  if (clubGap)
+    banners.push(<div class="card"><b>Reprise de {sportOf(p)} après {clubGap} semaines d’arrêt</b><p style={{ margin: '6px 0 0' }}>Vise un effort de {PARAMS.load.clubReturnMaxRPE}/10 au plus aujourd’hui. Tes séances maison restent allégées si la charge remonte trop vite.</p></div>);
+  const kinePaused = shoulderProgressPaused(data, date);
+  if (kinePaused)
+    banners.push(<div class="card warn"><b>{kineCancelledInARow(data, date)} séances de kiné annulées de suite</b><p style={{ margin: '6px 0 0' }}>Tes exercices d’épaule restent à la même variante jusqu’à la prochaine séance de kiné. Demande à ton kiné quels exercices garder. Si ton suivi est terminé, retire tes jours de kiné dans Profil.</p></div>);
   const upperPains = data.sessions.filter((s) => s.upper).map((s) => ({ date: s.date, pain: s.painZone === 'epaule_droite' || s.painZone === 'epaule_gauche' || s.painZone == null ? s.pain : 0 }));
-  if (canTierUp(p.shoulderTier, upperPains, p.shoulderTierChangedOn ?? p.cycleStart, date, diffDays))
+  if (!kinePaused && canTierUp(p.shoulderTier, upperPains, p.shoulderTierChangedOn ?? p.cycleStart, date, diffDays))
     banners.push(<div class="card ok"><div class="spread"><span>2 semaines sans douleur ≥ 3 à l’épaule : tu peux passer au palier {p.shoulderTier + 1} (montre-le d’abord à ton kiné).</span><button class="small" onClick={() => update((d) => ({ ...d, profile: { ...d.profile!, shoulderTier: d.profile!.shoulderTier + 1, shoulderTierChangedOn: date } }))}>Monter</button></div></div>);
 
   const header = (

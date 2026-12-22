@@ -2,6 +2,7 @@
 // Fonctions pures. Une seule variable augmente à la fois (règle de sécurité 7) :
 // une séance réussie fait monter soit les répétitions, soit le niveau d'UNE famille, jamais les deux.
 
+import { shoulderProgressPaused } from './absences';
 import { diffDays, weeksSince } from './dates';
 import { LIBRARY } from './exercises';
 import { PARAMS } from './params';
@@ -125,7 +126,7 @@ export function progressAfterSession(
     if (weeks < PARAMS.progression.levelUpFromWeek) continue; // bloc 1 : tolérance des tissus, pas de nouvelle variante
     const last = progress[f]?.levelChangedOn;
     if (last && diffDays(date, last) < PARAMS.progression.minDaysBetweenLevelUps) continue;
-    if (rehab && SHOULDER_LOADED.includes(f) && !shoulderQuiet(data, date)) continue;
+    if (rehab && SHOULDER_LOADED.includes(f) && (!shoulderQuiet(data, date) || shoulderProgressPaused(data, date))) continue;
     const next = levels[f] + 1;
     if (next > Math.min(6, ceiling(f)) || !hasLevel(f, next, e.track)) continue;
     out[f] = next;
