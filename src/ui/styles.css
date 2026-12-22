@@ -99,3 +99,11 @@ td, th { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: lef
 .week .day.sel { background: var(--panel2); border-color: var(--info); border-width: 2px; }
 .week .pill { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .update-banner { margin: 12px 16px 0; }
+table.effort { margin: 8px 0 12px; }
+.effort td, .effort th { padding: 6px 8px; line-height: 1.3; }
+.effort tbody th { width: 3.6em; font-size: 1.1rem; white-space: nowrap; }
+.effort tr.on { background: var(--panel2); box-shadow: inset 4px 0 0 var(--accent); }
+.effort tr.on th { color: var(--accent); }
+.effort-more > summary { min-height: 44px; display: flex; align-items: center; color: var(--info); cursor: pointer; }
+.effort-more > summary::before { content: '▸'; margin-right: 8px; }
+.effort-more[open] > summary::before { content: '▾'; }

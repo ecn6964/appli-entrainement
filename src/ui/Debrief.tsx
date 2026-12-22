@@ -1,10 +1,11 @@
 import { useState } from 'preact/hooks';
 import type { Zone } from '../engine/types';
 import { Choices, ZonePicker } from './common';
+import { EffortScale, StrengthHint } from './EffortScale';
 
 export interface DebriefResult { rpe: number; pain: number; painZone?: Zone; note?: string }
 
-export function Debrief({ minutes, changesFor, onDone }: { minutes: number; changesFor: (r: DebriefResult) => string[]; onDone: (r: DebriefResult) => void }) {
+export function Debrief({ minutes, strength, changesFor, onDone }: { minutes: number; strength: boolean; changesFor: (r: DebriefResult) => string[]; onDone: (r: DebriefResult) => void }) {
   const [rpe, setRpe] = useState<number | undefined>();
   const [pain, setPain] = useState<number>(0);
   const [zone, setZone] = useState<Zone | undefined>();
@@ -16,8 +17,10 @@ export function Debrief({ minutes, changesFor, onDone }: { minutes: number; chan
       <p class="muted">{minutes} min. Bravo pour la régularité, pas pour la souffrance.</p>
       <div class="card">
         <b>Effort perçu de la séance</b>
-        <p class="muted">0 repos · 5 moyen · 7 difficile · 10 maximal</p>
+        <p class="muted">Note l’effort moyen de toute la séance, pas la série la plus dure.</p>
+        <EffortScale value={rpe} />
         <Choices cls="c11" values={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]} value={rpe} onChange={setRpe} />
+        {strength && <StrengthHint />}
       </div>
       <div class="card">
         <b>Douleur maintenant (0 à 10)</b>

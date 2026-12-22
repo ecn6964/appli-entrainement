@@ -98,7 +98,7 @@ export function App() {
         } else go('debrief');
       }} />;
     case 'debrief':
-      screen = <Debrief minutes={result!.actualMinutes} changesFor={(b) => previewChanges(data, live!.session, { ...result!, ...b }, today())} onDone={(b) => {
+      screen = <Debrief minutes={result!.actualMinutes} strength={live!.session.blocks.some((b) => b.key === 'A' || b.key === 'B')} changesFor={(b) => previewChanges(data, live!.session, { ...result!, ...b }, today())} onDone={(b) => {
         update((d) => applySession(d, live!.session, { ...result!, ...b }, uid(), today()));
         setLive(null); setResult(null); go('today');
       }} />;
