@@ -10,6 +10,7 @@ import { canTierUp } from '../engine/pain';
 import { PARAMS } from '../engine/params';
 import type { AppData, DailyDecision, GeneratedSession, Readiness } from '../engine/types';
 import { Check, type Update } from './common';
+import { EffortScale } from './EffortScale';
 
 const INTENSITY_LABEL: Record<string, string> = { normal: 'Normale', intro: 'Introduction', light: 'Allégée', deload: 'Décharge', recovery: 'Récupération' };
 
@@ -147,6 +148,7 @@ export function Today({ data, update, go, start }: {
         <div class="card">
           <div class="spread"><h2 style={{ margin: 0 }}>{DAY_LABELS[session.dayType]}</h2><span class="badge">{INTENSITY_LABEL[session.intensity]}</span></div>
           <p style={{ fontSize: '1.3rem', margin: '8px 0' }}><b>{session.estimatedMinutes} min</b> · effort visé {session.plannedRPE}/10</p>
+          <details class="effort-more"><summary>Que veut dire {session.plannedRPE}/10 ?</summary><EffortScale value={session.plannedRPE} /></details>
           <button class="primary big" onClick={() => start(session, decision)}>Démarrer</button>
           {session.reasons.length > 0 && (<><p /><b>Pourquoi</b><ul class="reasons">{session.reasons.map((x) => <li>{x}</li>)}</ul></>)}
           <button class="ghost small" onClick={() => setShowList(!showList)}>{showList ? 'Masquer' : 'Voir'} les exercices</button>

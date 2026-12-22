@@ -14,6 +14,7 @@ PWA hors ligne pour iPhone et iPad. Données stockées uniquement sur l'appareil
   - `decision.ts` : décision du jour (forme, sport en club, maladie, commotion, douleur, épaule, charge)
   - `generate.ts` : génération de la séance (gabarits de blocs, niveaux, durée 30-40 min)
   - `pain.ts`, `outcome.ts`, `steps.ts`, `load.ts`, `levels.ts`, `dates.ts`
+  - `effort.ts` : échelle d'effort (repères de 0 à 10)
 - `src/store/db.ts` : IndexedDB, export/import, migration de schéma
 - `src/ui/` : écrans (Preact)
 - `src/sw-template.js` : service worker (cache complet, hors ligne)

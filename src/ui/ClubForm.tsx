@@ -4,6 +4,7 @@ import { clubLogsOn, isClubDay, knockQuestionNeeded, type KnockAnswer } from '..
 import { sportOf } from '../engine/decision';
 import type { AppData, ClubLog } from '../engine/types';
 import { Check, Choices, NumberField, uid } from './common';
+import { EffortScale } from './EffortScale';
 
 function longDate(d: string): string {
   return fromISO(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -66,7 +67,8 @@ export function ClubForm({ data, editing, onSave, onDelete, onEditOther, onCance
           </div>
         )}
         <NumberField label="Durée (minutes)" value={k.minutes} onChange={(v) => setK({ ...k, minutes: v })} />
-        <label>Effort perçu (0 repos · 10 maximal)</label>
+        <label>Effort moyen de toute la séance</label>
+        <EffortScale value={k.rpe} />
         <Choices cls="c11" values={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]} value={k.rpe} onChange={(v) => setK({ ...k, rpe: v })} />
         <Check checked={!!k.sparring} onChange={(v) => setK({ ...k, sparring: v })}>Sparring</Check>
         <Check checked={!!k.headKnock} onChange={toggleKnock}>Coup à la tête</Check>
