@@ -35,6 +35,8 @@ export const PARAMS = {
     pushSetsIntro: 2,
     pushSets: 3,
     weeksBeforeTierUp: 2,
+    /** Séances de kiné annulées de suite à partir desquelles l'épaule ne progresse plus en variante [H] (decisions.md, 2026-12-22). */
+    kineCancelledPause: 3,
     /** Palier → niveau max de la famille poussée et tirage. */
     pushLevelForTier: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 6 } as Record<number, number>,
     pullLevelForTier: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 } as Record<number, number>,
@@ -94,6 +96,10 @@ export const PARAMS = {
     chronicWeeks: 4,
     /** Semaines de décharge exclues de la moyenne : on remonte au plus jusqu'ici pour trouver 4 semaines. */
     chronicLookbackWeeks: 6,
+    /** Semaines sans club (annulé) exclues de la moyenne, au plus, sur cette même période [H]. Au-delà, toutes comptent : reprise progressive. */
+    clubMissedWeeksExcludedMax: 2,
+    /** Effort conseillé à la première séance de club après un arrêt plus long [H]. */
+    clubReturnMaxRPE: 5,
     clubHardRPE: 8, // lendemain d'un sport en club ≥ 8 ou avec sparring : récup seulement
     // Veille d'un club avec combat : séance allégée, seulement si « combat ou sparring au club » est coché dans le profil
     highIntensityRPE: 7, // séance ou sport en club ≥ 7 = intensité haute

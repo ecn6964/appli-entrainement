@@ -139,7 +139,7 @@ export function Week({ data, update, onEditClub }: { data: AppData; update: Upda
         ))}
         {p.clubDays.includes(wd) && kr.length === 0 && (clubSkipped(data, sel) ? (
           <div class="card">
-            <p style={{ marginTop: 0 }}>Pas de {sportOf(p)} ce jour-là. Rien à rattraper : le reste de la semaine ne s’alourdit pas. {sel >= t ? 'Récupération active facultative ce jour-là, ou repos.' : ''}</p>
+            <p style={{ marginTop: 0 }}>Pas de {sportOf(p)} ce jour-là. Rien à rattraper : le reste de la semaine ne s’alourdit pas. Jusqu’à {PARAMS.load.clubMissedWeeksExcludedMax} semaines annulées sur {PARAMS.load.chronicLookbackWeeks}, tes séances restent normales au retour ; au-delà, la reprise est progressive. {sel >= t ? 'Récupération active facultative ce jour-là, ou repos.' : ''}</p>
             <button class="small" onClick={() => update((d) => setClubSkip(d, sel, false))}>Finalement, la séance a lieu</button>
           </div>
         ) : (
